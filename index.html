@@ -116,6 +116,12 @@ label{font-size:13px; color:var(--muted); display:block; margin:10px 0 4px;}
 #wordTip .wt-en{font-weight:700; color:var(--brand); margin-bottom:3px;}
 #wordTip .wt-zh{color:var(--ink);}
 #wordTip .wt-none{color:var(--muted);}
+/* 模板 */
+.tpl-item{border-bottom:1px solid var(--line); padding:10px 0;}
+.tpl-item:last-child{border-bottom:none;}
+.tpl-en{font-size:14px; line-height:1.7; color:var(--ink); word-break:break-word;}
+.tpl-zh{font-size:12.5px; line-height:1.6; color:var(--muted); margin-top:6px;}
+
 </style>
 </head>
 <body>
@@ -135,6 +141,7 @@ label{font-size:13px; color:var(--muted); display:block; margin:10px 0 4px;}
     <button data-tab="study" class="on"><span class="ic">📖</span>背卡</button>
     <button data-tab="library"><span class="ic">🗂️</span>卡片库</button>
     <button data-tab="stats"><span class="ic">📊</span>统计</button>
+    <button data-tab="template"><span class="ic">📋</span>模板</button>
     <button data-tab="settings"><span class="ic">⚙️</span>设置</button>
   </nav>
 </div>
@@ -147,6 +154,7 @@ label{font-size:13px; color:var(--muted); display:block; margin:10px 0 4px;}
 <script src="data-small.js"></script>
 <script src="data-notes.js"></script>
 <script src="data-gloss.js"></script>
+<script src="data-template.js"></script>
 <script>
 'use strict';
 /* ============ 数据与存储 ============ */
@@ -318,6 +326,7 @@ function render(){
   if(currentTab==='study'){ buildQueue(); renderStudy(); }
   else if(currentTab==='library') renderLibrary();
   else if(currentTab==='stats') renderStats();
+  else if(currentTab==='template') renderTemplate();
   else renderSettings();
   document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on', b.dataset.tab===currentTab));
 }
@@ -367,7 +376,7 @@ function renderStudyStats(){
     <div class="card">
       <div class="row">
         <div class="grow">
-          <div class="hint">📅 ${phaseTxt} · 版本 0.5</div>
+          <div class="hint">📅 ${phaseTxt} · 版本 0.7</div>
           <div class="row mt4" style="font-size:13px;">
             <span class="badge">今天该背 ${quota} 张</span>
             <span class="badge">已背 ${todayDone} 张</span>
@@ -645,6 +654,34 @@ function renderStats(){
     ${rows || '<div class="empty">暂无数据</div>'}`;
 }
 
+/* ---------- 模板 ---------- */
+let tplVer = 'full';
+function renderTemplate(){
+  const m=$('#main');
+  const tpl=(window.DA_TEMPLATES||[]).find(t=>t.id===tplVer) || (window.DA_TEMPLATES||[])[0];
+  if(!tpl){ m.innerHTML='<div class="empty">暂无模板数据</div>'; return; }
+  const tabs=(window.DA_TEMPLATES||[]).map(t=>
+    `<button class="pill ${t.id===tplVer?'on':''}" onclick="pickTpl('${t.id}')">${esc(t.name)}</button>`
+  ).join('');
+  const blocks=tpl.blocks.map(b=>{
+    const items=b.items.map(it=>`
+      <div class="tpl-item">
+        ${it.label?`<div class="hint" style="margin-bottom:4px">${esc(it.label)}</div>`:''}
+        <div class="tpl-en">${wrapWords(it.en)}</div>
+        <div class="tpl-zh">${esc(it.zh)}</div>
+      </div>`).join('');
+    return `<div class="card"><div class="section-title" style="margin-top:0">${esc(b.h)}</div>${items}</div>`;
+  }).join('');
+  m.innerHTML = `
+    <div class="card" style="padding:10px 12px;">
+      <div class="hint" style="margin-bottom:8px">大作文万能模板 · 三个版本，点下方按钮切换：</div>
+      <div class="row" style="gap:8px;flex-wrap:wrap;">${tabs}</div>
+      <div class="hint mt8">${esc(tpl.desc)}</div>
+    </div>
+    ${blocks}`;
+}
+function pickTpl(id){ tplVer=id; renderTemplate(); }
+
 /* ---------- 设置 ---------- */
 function renderSettings(){
   const m=$('#main');
@@ -749,6 +786,7 @@ window.rate=rate; window.loadMore=loadMore; window.rebuildQueue=rebuildQueue;
 window.markMastered=markMastered; window.prevCard=prevCard; window.toggleRandom=toggleRandom; window.toggleEn=toggleEn;
 window.pickCat=pickCat; window.pickSub=pickSub;
 window.setFilter=setFilter; window.setSub=setSub; window.openCardForm=openCardForm; window.editCard=editCard;
+window.pickTpl=pickTpl;
 window.toggleFav=toggleFav; window.toggleFavOnly=toggleFavOnly;
 window.toggleLibEn=toggleLibEn; window.showLibEn=showLibEn;
 window.delCard=delCard; window.confirmDel=confirmDel; window.saveCard=saveCard;

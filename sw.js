@@ -1,4 +1,4 @@
-const CACHE = 'cc-v0.6';
+const CACHE = 'cc-v0.7';
 const ASSETS = [
   './',
   './index.html',
@@ -6,6 +6,8 @@ const ASSETS = [
   './data-big.js',
   './data-small.js',
   './data-notes.js',
+  './data-gloss.js',
+  './data-template.js',
   './icons/icon-192.png',
   './icons/icon-512.png',
   './icons/icon-maskable-512.png'

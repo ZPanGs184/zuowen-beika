@@ -25,6 +25,21 @@
   --toast-bg:rgba(40,45,36,.9);
   --on-brand:#fff;   /* 品牌色块上的文字 */
 }
+:root[data-theme="blue"]{
+  /* 原版蓝色系（经典蓝白） */
+  --bg:#f5f6fa; --card:#fff; --ink:#1f2430; --muted:#7a8294;
+  --brand:#1a73e8; --brand2:#0b57d0; --line:#e7e9f0;
+  --good:#1e8e3e; --warn:#f9ab00; --bad:#d93025;
+  --chip:#eef1f8;
+  --en-ink:#0b3d91; --en-bg:#f4f8ff;
+  --tag-bg:#e8f0fe; --tag-warn-bg:#fef7e0; --tag-warn-ink:#b06000;
+  --wt:#e8f0fe;
+  --input-bg:#fff;
+  --modal-bg:#fff;
+  --shadow:rgba(0,0,0,.05);
+  --toast-bg:rgba(0,0,0,.8);
+  --on-brand:#fff;
+}
 :root[data-theme="dark"]{
   /* 夜间护眼（深墨绿底 + 暖米字，低蓝光，避免纯黑纯白高对比） */
   --bg:#1f241d; --card:#2a3027; --ink:#dcd8c8; --muted:#9aa084;
@@ -196,17 +211,24 @@ let progress = load(K_PROG, {});
 let settings = Object.assign({sprint:true, startDate:todayStr(), sprintDays:10, realStartDate:null}, load(K_SET, {}));
 
 /* ---------- 主题 ---------- */
-function themeIsDark(){ return document.documentElement.getAttribute('data-theme')==='dark'; }
-function applyTheme(dark){
-  document.documentElement.setAttribute('data-theme', dark?'dark':'light');
-  localStorage.setItem(K_THEME, dark?'dark':'light');
+function currentTheme(){ return document.documentElement.getAttribute('data-theme') || 'light'; }
+function themeIsDark(){ return currentTheme()==='dark'; }
+function applyTheme(name){
+  const v = (name==='blue'||name==='dark') ? name : 'light';
+  document.documentElement.setAttribute('data-theme', v);
+  localStorage.setItem(K_THEME, v);
 }
-function toggleTheme(){ applyTheme(!themeIsDark()); renderSettings(); }
-// 初始化：按已存主题或系统偏好
+function toggleTheme(){
+  const order=['light','blue','dark'];
+  const i=order.indexOf(currentTheme());
+  applyTheme(order[(i+1)%order.length]);
+  renderSettings();
+}
+// 初始化：按已存主题；无则按系统偏好（仅日/夜间，不含蓝色系）
 (function initTheme(){
   const saved=localStorage.getItem(K_THEME);
-  if(saved) applyTheme(saved==='dark');
-  else applyTheme(window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+  if(saved) applyTheme(saved);
+  else applyTheme(window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
 })();
 
 // 记录「真正开始背」的那天：首次有学习记录时自动写入，且以最早的学习记录日期为准
@@ -417,7 +439,7 @@ function renderStudyStats(){
     <div class="card">
       <div class="row">
         <div class="grow">
-          <div class="hint">📅 ${phaseTxt} · 版本 0.8</div>
+          <div class="hint">📅 ${phaseTxt} · 版本 0.9</div>
           <div class="row mt4" style="font-size:13px;">
             <span class="badge">今天该背 ${quota} 张</span>
             <span class="badge">已背 ${todayDone} 张</span>
@@ -728,14 +750,13 @@ function renderSettings(){
   const m=$('#main');
   m.innerHTML = `
     <div class="card">
-      <div class="row">
-        <div class="grow">
-          <div style="font-weight:600">🌙 夜间模式</div>
-          <div class="hint">深墨绿低蓝光，夜里看更护眼</div>
-        </div>
-        <div class="switch ${themeIsDark()?'on':''}" id="swTheme" onclick="toggleTheme()"></div>
+      <div class="section-title" style="margin-top:0">🎨 外观主题</div>
+      <div class="row" style="gap:8px;flex-wrap:wrap;">
+        <button class="pill ${currentTheme()==='light'?'on':''}" onclick="applyTheme('light');renderSettings();">☀️ 护眼日间</button>
+        <button class="pill ${currentTheme()==='blue'?'on':''}" onclick="applyTheme('blue');renderSettings();">🔵 蓝色经典</button>
+        <button class="pill ${currentTheme()==='dark'?'on':''}" onclick="applyTheme('dark');renderSettings();">🌙 护眼夜间</button>
       </div>
-      <div class="hint mt4">日间：暖米豆沙绿 · 夜间：深墨绿暖字，两套都是护眼低对比配色。</div>
+      <div class="hint mt8">护眼日间：暖米豆沙绿 · 蓝色经典：原版蓝白 · 护眼夜间：深墨绿低蓝光。</div>
     </div>
     <div class="card">
       <div class="row">
@@ -842,7 +863,7 @@ window.toggleFav=toggleFav; window.toggleFavOnly=toggleFavOnly;
 window.toggleLibEn=toggleLibEn; window.showLibEn=showLibEn;
 window.delCard=delCard; window.confirmDel=confirmDel; window.saveCard=saveCard;
 window.closeModal=closeModal; window.toggleSprint=toggleSprint; window.confirmReset=confirmReset;
-window.toggleTheme=toggleTheme; window.themeIsDark=themeIsDark;
+window.toggleTheme=toggleTheme; window.themeIsDark=themeIsDark; window.currentTheme=currentTheme; window.applyTheme=applyTheme;
 window.doReset=doReset; window.doExport=doExport; window.doImport=doImport; window.installApp=installApp;
 
 /* ---------- PWA 安装到桌面 ---------- */

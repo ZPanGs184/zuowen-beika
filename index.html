@@ -58,6 +58,7 @@ nav button.on{color:var(--brand); font-weight:600;}
 .badge{display:inline-block; font-size:12px; padding:2px 8px; border-radius:6px; background:#eef1f8; color:var(--muted);}
 .prompt-zh{font-size:20px; font-weight:600; margin:10px 0; line-height:1.7;}
 .answer-en{font-size:18px; margin:10px 0; line-height:1.8; color:#0b3d91; background:#f4f8ff; border-left:3px solid var(--brand); padding:10px 12px; border-radius:8px; white-space:pre-wrap; word-break:break-word;}
+.answer-en.masked{color:var(--muted); background:#eef1f8; border-left-color:#cfd4de; text-align:center; cursor:pointer; font-size:14px; padding-top:20px; padding-bottom:20px;}
 .note{font-size:13px; color:var(--muted); margin-top:6px;}
 .hint{font-size:13px; color:var(--muted);}
 .center{text-align:center;}
@@ -76,6 +77,8 @@ nav button.on{color:var(--brand); font-weight:600;}
 .lib-item .lib-en{font-size:15px; line-height:1.7; color:#0b3d91; background:#f4f8ff; border-left:3px solid var(--brand); padding:9px 11px; border-radius:8px; white-space:pre-wrap; word-break:break-word;}
 .lib-item .lib-zh{font-size:13px; color:var(--ink); line-height:1.6;}
 .lib-item .lib-note{font-size:12px; color:#b06000; line-height:1.5;}
+.lib-item .lib-gloss{font-size:12px; color:#0b57d0; line-height:1.6; background:#f4f8ff; border-radius:6px; padding:6px 8px;}
+.lib-item .lib-en.masked{color:var(--muted); background:#eef1f8; border-left-color:#cfd4de; text-align:center; cursor:pointer; padding-top:14px; padding-bottom:14px;}
 .lib-item .lib-zh .lbl{font-weight:700; color:var(--muted); margin-right:2px;}
 .metric{flex:1; background:var(--card); border-radius:12px; padding:12px; text-align:center; min-width:0;}
 .metric .v{font-size:22px; font-weight:700; color:var(--brand);}
@@ -229,7 +232,7 @@ function dailyNewQuota(){
   return Math.max(0, need);
 }
 
-let queue=[]; let qi=0; let extraOpen=false;
+let queue=[]; let qi=0; let extraOpen=false; let enHidden=false;
 let studyCat='all', studySub='all';  // 类型筛选：'all'|'big'|'small'，及具体分类 c.c
 let randomMode=false;  // 随机模式：新卡随机给，只给未学过的
 function studyMatches(c){
@@ -324,7 +327,7 @@ function renderStudyStats(){
     <div class="card">
       <div class="row">
         <div class="grow">
-          <div class="hint">📅 ${phaseTxt} · 版本 0.2</div>
+          <div class="hint">📅 ${phaseTxt} · 版本 0.3</div>
           <div class="row mt4" style="font-size:13px;">
             <span class="badge">今天该背 ${quota} 张</span>
             <span class="badge">已背 ${todayDone} 张</span>
@@ -377,12 +380,14 @@ function renderCard(){
         <span class="tag">${esc(c.c||'')}</span>
         <span class="tag sub">${esc(c.s||'')}</span>
         <span class="grow"></span>
+        <button class="btn ghost sm" id="enToggleBtn" onclick="toggleEn()">${enHidden?'👁 显示英文':'🙈 隐藏英文'}</button>
         <button class="btn ghost sm" onclick="prevCard()" ${qi<=0?'disabled style="opacity:.4"':''}>← 上一张</button>
         <span class="hint">${qi+1}/${queue.length}</span>
       </div>
-      <div class="answer-en">${esc(c.en||'')}</div>
+      <div class="answer-en ${enHidden?'masked':''}" id="enBox" onclick="${enHidden?'toggleEn()':''}">${enHidden?'🔒 点击显示英文（默背后再对照）':esc(c.en||'')}</div>
       <div class="lib-zh"><span class="lbl">译文</span>${esc(c.zh||'')}</div>
       ${noteOf(c)?`<div class="lib-note">📌 固定搭配/易错：${esc(noteOf(c))}</div>`:''}
+      ${glossOf(c)?`<div class="lib-gloss">🔍 难词/语法：${esc(glossOf(c))}</div>`:''}
       <div class="hint mt16">自评熟练度：</div>
       <div class="rate-grid">
         <button style="background:#d93025" onclick="rate(1)">忘记<br><small>${settings.sprint?'15分钟':'1小时'}</small></button>
@@ -396,6 +401,12 @@ function prevCard(){
   if(qi<=0) return;
   qi--;
   renderCard();
+}
+function toggleEn(){
+  enHidden=!enHidden;
+  const box=$('#enBox'), btn=$('#enToggleBtn'), c=cardById(queue[qi]);
+  if(box&&c){ box.textContent=enHidden?'🔒 点击显示英文（默背后再对照）':(c.en||''); box.classList.toggle('masked', enHidden); }
+  if(btn) btn.textContent=enHidden?'👁 显示英文':'🙈 隐藏英文';
 }
 function rate(r){
   const id=queue[qi];
@@ -436,7 +447,7 @@ function loadMore(){
 function rebuildQueue(){ buildQueue(); renderStudy(); }
 
 /* ---------- 卡片库 ---------- */
-let libFilter='all', libSearch=''; let libFav=false;
+let libFilter='all', libSearch=''; let libFav=false; let libHideEn=false; const libShown=new Set();
 function renderLibrary(){
   const m=$('#main');
   const cats=[...new Set(allCards().map(c=>c.c))].sort();
@@ -451,6 +462,7 @@ function renderLibrary(){
       <input id="libSearch" placeholder="🔍 搜索中文或英文…" value="${esc(libSearch)}">
       <div class="row mt8">
         <span class="pill ${libFav?'on':''}" onclick="toggleFavOnly()">⭐ 只看收藏${favorites.length?('（'+favorites.length+'）'):''}</span>
+        <span class="pill ${libHideEn?'on':''}" onclick="toggleLibEn()">🙈 隐藏英文</span>
       </div>
       <div class="row mt8" id="catPills" style="max-height:120px;overflow:auto;"></div>
       <button class="btn block mt16" onclick="openCardForm()">＋ 新增卡片</button>
@@ -465,6 +477,7 @@ function renderLibrary(){
   else list.innerHTML = filtered.slice(0,300).map(c=>{
     const p=progress[c.id]; const st = p?['','忘记','模糊','记住','熟练'][p.status]:'未学';
     const isB=isBuiltin(c.id);
+    const enMasked = libHideEn && !libShown.has(c.id);
     return `<div class="lib-item">
       <div class="lib-top">
         <span class="tag">${esc(c.c||'')}</span>
@@ -476,9 +489,10 @@ function renderLibrary(){
         <button class="btn gray sm" onclick="editCard('${c.id}')">改</button>
         <button class="btn gray sm" style="color:var(--bad)" onclick="delCard('${c.id}')">删</button>
       </div>
-      <div class="lib-en">${esc(c.en||'')}</div>
+      <div class="lib-en ${enMasked?'masked':''}" onclick="${enMasked?`showLibEn('${c.id}')`:''}">${enMasked?'🔒 点击显示英文':esc(c.en||'')}</div>
       <div class="lib-zh"><span class="lbl">译文</span>${esc(c.zh||'')}</div>
       ${noteOf(c)?`<div class="lib-note">📌 固定搭配/易错：${esc(noteOf(c))}</div>`:''}
+      ${glossOf(c)?`<div class="lib-gloss">🔍 难词/语法：${esc(glossOf(c))}</div>`:''}
     </div>`;
   }).join('');
   $('#libSearch').addEventListener('input', e=>{ libSearch=e.target.value; renderLibrary(); });
@@ -491,6 +505,8 @@ function toggleFav(id){
   renderLibrary();
 }
 function toggleFavOnly(){ libFav=!libFav; renderLibrary(); }
+function toggleLibEn(){ libHideEn=!libHideEn; if(!libHideEn) libShown.clear(); renderLibrary(); }
+function showLibEn(id){ libShown.add(id); renderLibrary(); }
 
 function openCardForm(id){
   const c = id?cardById(id):null;
@@ -667,10 +683,11 @@ $('#btnImport').addEventListener('click',()=>$('#importFile').click());
 $('#modalMask').addEventListener('click',e=>{ if(e.target.id==='modalMask') closeModal(); });
 
 window.rate=rate; window.loadMore=loadMore; window.rebuildQueue=rebuildQueue;
-window.markMastered=markMastered; window.prevCard=prevCard; window.toggleRandom=toggleRandom;
+window.markMastered=markMastered; window.prevCard=prevCard; window.toggleRandom=toggleRandom; window.toggleEn=toggleEn;
 window.pickCat=pickCat; window.pickSub=pickSub;
 window.setFilter=setFilter; window.openCardForm=openCardForm; window.editCard=editCard;
 window.toggleFav=toggleFav; window.toggleFavOnly=toggleFavOnly;
+window.toggleLibEn=toggleLibEn; window.showLibEn=showLibEn;
 window.delCard=delCard; window.confirmDel=confirmDel; window.saveCard=saveCard;
 window.closeModal=closeModal; window.toggleSprint=toggleSprint; window.confirmReset=confirmReset;
 window.doReset=doReset; window.doExport=doExport; window.doImport=doImport; window.installApp=installApp;

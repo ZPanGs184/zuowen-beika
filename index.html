@@ -139,11 +139,12 @@ label{font-size:13px; color:var(--muted); display:block; margin:10px 0 4px;}
 'use strict';
 /* ============ 数据与存储 ============ */
 const BUILTIN = (typeof BIG_CARDS!=='undefined'?BIG_CARDS:[]).concat(typeof SMALL_CARDS!=='undefined'?SMALL_CARDS:[]);
-const K_CARDS='cc_cards_custom_v1', K_PROG='cc_progress_v1', K_SET='cc_settings_v1', K_OVR='cc_overrides_v1', K_HID='cc_hidden_v1';
+const K_CARDS='cc_cards_custom_v1', K_PROG='cc_progress_v1', K_SET='cc_settings_v1', K_OVR='cc_overrides_v1', K_HID='cc_hidden_v1', K_FAV='cc_fav_v1';
 
 let customCards = load(K_CARDS, []);
 let overrides = load(K_OVR, {});
 let hidden = load(K_HID, []);
+let favorites = load(K_FAV, []);
 let progress = load(K_PROG, {});
 let settings = Object.assign({sprint:true, startDate:todayStr(), sprintDays:10, realStartDate:null}, load(K_SET, {}));
 
@@ -323,7 +324,7 @@ function renderStudyStats(){
     <div class="card">
       <div class="row">
         <div class="grow">
-          <div class="hint">📅 ${phaseTxt} · 版本 0.1</div>
+          <div class="hint">📅 ${phaseTxt} · 版本 0.2</div>
           <div class="row mt4" style="font-size:13px;">
             <span class="badge">今天该背 ${quota} 张</span>
             <span class="badge">已背 ${todayDone} 张</span>
@@ -435,18 +436,22 @@ function loadMore(){
 function rebuildQueue(){ buildQueue(); renderStudy(); }
 
 /* ---------- 卡片库 ---------- */
-let libFilter='all', libSearch='';
+let libFilter='all', libSearch=''; let libFav=false;
 function renderLibrary(){
   const m=$('#main');
   const cats=[...new Set(allCards().map(c=>c.c))].sort();
   const filtered=allCards().filter(c=>{
     if(libFilter!=='all' && c.c!==libFilter) return false;
+    if(libFav && !favorites.includes(c.id)) return false;
     if(libSearch && !(c.zh+' '+c.en+' '+c.c).toLowerCase().includes(libSearch.toLowerCase())) return false;
     return true;
   });
   m.innerHTML = `
     <div class="card">
       <input id="libSearch" placeholder="🔍 搜索中文或英文…" value="${esc(libSearch)}">
+      <div class="row mt8">
+        <span class="pill ${libFav?'on':''}" onclick="toggleFavOnly()">⭐ 只看收藏${favorites.length?('（'+favorites.length+'）'):''}</span>
+      </div>
       <div class="row mt8" id="catPills" style="max-height:120px;overflow:auto;"></div>
       <button class="btn block mt16" onclick="openCardForm()">＋ 新增卡片</button>
     </div>
@@ -467,6 +472,7 @@ function renderLibrary(){
         <span class="badge">${st}</span>
         ${isB?'<span class="badge">内置</span>':''}
         <span class="grow"></span>
+        <button class="btn gray sm" style="${favorites.includes(c.id)?'color:#f9ab00;font-weight:700;':''}" onclick="toggleFav('${c.id}')" title="收藏">${favorites.includes(c.id)?'★':'☆'}</button>
         <button class="btn gray sm" onclick="editCard('${c.id}')">改</button>
         <button class="btn gray sm" style="color:var(--bad)" onclick="delCard('${c.id}')">删</button>
       </div>
@@ -478,6 +484,13 @@ function renderLibrary(){
   $('#libSearch').addEventListener('input', e=>{ libSearch=e.target.value; renderLibrary(); });
 }
 function setFilter(f){ libFilter=f; renderLibrary(); }
+function toggleFav(id){
+  if(favorites.includes(id)) favorites=favorites.filter(x=>x!==id);
+  else favorites.push(id);
+  save(K_FAV, favorites);
+  renderLibrary();
+}
+function toggleFavOnly(){ libFav=!libFav; renderLibrary(); }
 
 function openCardForm(id){
   const c = id?cardById(id):null;
@@ -619,7 +632,7 @@ function doReset(){ progress={}; save(K_PROG,progress); closeModal(); toast('已
 
 /* ---------- 导入导出 ---------- */
 function doExport(){
-  const data={app:'作文语料背卡', ver:1, exportedAt:new Date().toISOString(), settings, progress, customCards, overrides, hidden};
+  const data={app:'作文语料背卡', ver:1, exportedAt:new Date().toISOString(), settings, progress, customCards, overrides, hidden, favorites};
   const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});
   const a=document.createElement('a'); a.href=URL.createObjectURL(blob);
   a.download='作文语料背卡备份-'+todayStr()+'.json'; a.click();
@@ -636,7 +649,8 @@ function doImport(input){
     if(d.customCards) customCards=d.customCards;
     if(d.overrides) overrides=d.overrides;
     if(d.hidden) hidden=d.hidden;
-    save(K_SET,settings); save(K_PROG,progress); save(K_CARDS,customCards); save(K_OVR,overrides); save(K_HID,hidden);
+    if(d.favorites) favorites=d.favorites;
+    save(K_SET,settings); save(K_PROG,progress); save(K_CARDS,customCards); save(K_OVR,overrides); save(K_HID,hidden); save(K_FAV,favorites);
     toast('导入成功'); render();
   }catch(e){ toast('导入失败：'+e.message); } };
   r.readAsText(f); input.value='';
@@ -656,6 +670,7 @@ window.rate=rate; window.loadMore=loadMore; window.rebuildQueue=rebuildQueue;
 window.markMastered=markMastered; window.prevCard=prevCard; window.toggleRandom=toggleRandom;
 window.pickCat=pickCat; window.pickSub=pickSub;
 window.setFilter=setFilter; window.openCardForm=openCardForm; window.editCard=editCard;
+window.toggleFav=toggleFav; window.toggleFavOnly=toggleFavOnly;
 window.delCard=delCard; window.confirmDel=confirmDel; window.saveCard=saveCard;
 window.closeModal=closeModal; window.toggleSprint=toggleSprint; window.confirmReset=confirmReset;
 window.doReset=doReset; window.doExport=doExport; window.doImport=doImport; window.installApp=installApp;

@@ -109,6 +109,13 @@ label{font-size:13px; color:var(--muted); display:block; margin:10px 0 4px;}
 .switch.on{background:var(--brand);}
 .switch::after{content:''; position:absolute; top:3px; left:3px; width:22px; height:22px; background:#fff; border-radius:50%; transition:.2s;}
 .switch.on::after{left:23px;}
+/* 点词弹翻译 */
+.wt{cursor:pointer; border-bottom:1px dotted #b8c6e0; transition:background .15s;}
+.wt:hover{background:#e8f0fe; border-radius:3px;}
+#wordTip{position:fixed; z-index:300; max-width:240px; background:#fff; border:1px solid var(--line); border-radius:10px; box-shadow:0 4px 16px rgba(0,0,0,.15); padding:10px 12px; font-size:13px; line-height:1.55; display:none; color:var(--ink);}
+#wordTip .wt-en{font-weight:700; color:var(--brand); margin-bottom:3px;}
+#wordTip .wt-zh{color:var(--ink);}
+#wordTip .wt-none{color:var(--muted);}
 </style>
 </head>
 <body>
@@ -132,12 +139,14 @@ label{font-size:13px; color:var(--muted); display:block; margin:10px 0 4px;}
   </nav>
 </div>
 <div class="toast" id="toast"></div>
+<div id="wordTip"></div>
 <div class="modal-mask" id="modalMask" style="display:none;">
   <div class="modal" id="modalBox"></div>
 </div>
 <script src="data-big.js"></script>
 <script src="data-small.js"></script>
 <script src="data-notes.js"></script>
+<script src="data-gloss.js"></script>
 <script>
 'use strict';
 /* ============ 数据与存储 ============ */
@@ -273,6 +282,37 @@ function $(sel){ return document.querySelector(sel); }
 function esc(s){ return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
 function toast(msg){ const t=$('#toast'); t.textContent=msg; t.classList.add('show'); clearTimeout(t._tm); t._tm=setTimeout(()=>t.classList.remove('show'),1600); }
 
+// 把英文文本按词包成可点击 <span class="wt">，保留换行
+function wrapWords(text){
+  return String(text==null?'':text).split(/(\n)/).map(part=>{
+    if(part==='\n') return '<br>';
+    return esc(part).split(/(\s+)/).map(tok=>{
+      if(/^\s+$/.test(tok)) return tok;
+      // 去掉首尾标点取纯词，保留标点
+      const m = tok.match(/^([^a-zA-Z\x27]*)([a-zA-Z\x27]+)(.*)$/);
+      if(m){
+        return esc(m[1])+'<span class="wt" data-w="'+esc(m[2])+'">'+esc(m[2])+'</span>'+esc(m[3]);
+      }
+      return tok;
+    }).join('');
+  }).join('');
+}
+function showWordTip(word, x, y){
+  const tip=$('#wordTip'); if(!tip) return;
+  const zh=lookupWord(word);
+  tip.innerHTML = zh
+    ? `<div class="wt-en">${esc(word)}</div><div class="wt-zh">${esc(zh)}</div>`
+    : `<div class="wt-en">${esc(word)}</div><div class="wt-none">（暂无收录）</div>`;
+  tip.style.display='block';
+  // 定位：优先在词下方，超出右边界则左移
+  const tw=tip.offsetWidth, th=tip.offsetHeight;
+  let px=x, py=y+18;
+  if(px+tw > window.innerWidth-8) px=window.innerWidth-tw-8;
+  if(px<8) px=8;
+  tip.style.left=px+'px'; tip.style.top=py+'px';
+}
+function hideWordTip(){ const t=$('#wordTip'); if(t) t.style.display='none'; }
+
 function render(){
   $('#main').innerHTML = '';
   if(currentTab==='study'){ buildQueue(); renderStudy(); }
@@ -327,7 +367,7 @@ function renderStudyStats(){
     <div class="card">
       <div class="row">
         <div class="grow">
-          <div class="hint">📅 ${phaseTxt} · 版本 0.4</div>
+          <div class="hint">📅 ${phaseTxt} · 版本 0.5</div>
           <div class="row mt4" style="font-size:13px;">
             <span class="badge">今天该背 ${quota} 张</span>
             <span class="badge">已背 ${todayDone} 张</span>
@@ -384,7 +424,7 @@ function renderCard(){
         <button class="btn ghost sm" onclick="prevCard()" ${qi<=0?'disabled style="opacity:.4"':''}>← 上一张</button>
         <span class="hint">${qi+1}/${queue.length}</span>
       </div>
-      <div class="answer-en ${enHidden?'masked':''}" id="enBox" onclick="${enHidden?'toggleEn()':''}">${enHidden?'🔒 点击显示英文（默背后再对照）':esc(c.en||'')}</div>
+      <div class="answer-en ${enHidden?'masked':''}" id="enBox" onclick="${enHidden?'toggleEn()':''}">${enHidden?'🔒 点击显示英文（默背后再对照）':wrapWords(c.en||'')}</div>
       <div class="lib-zh"><span class="lbl">译文</span>${esc(c.zh||'')}</div>
       ${noteOf(c)?`<div class="lib-note">📌 固定搭配/易错：${esc(noteOf(c))}</div>`:''}
       ${glossOf(c)?`<div class="lib-gloss">🔍 难词/语法：${esc(glossOf(c))}</div>`:''}
@@ -405,7 +445,7 @@ function prevCard(){
 function toggleEn(){
   enHidden=!enHidden;
   const box=$('#enBox'), btn=$('#enToggleBtn'), c=cardById(queue[qi]);
-  if(box&&c){ box.textContent=enHidden?'🔒 点击显示英文（默背后再对照）':(c.en||''); box.classList.toggle('masked', enHidden); }
+  if(box&&c){ box.innerHTML=enHidden?'🔒 点击显示英文（默背后再对照）':wrapWords(c.en||''); box.classList.toggle('masked', enHidden); }
   if(btn) btn.textContent=enHidden?'👁 显示英文':'🙈 隐藏英文';
 }
 function rate(r){
@@ -497,7 +537,7 @@ function renderLibrary(){
         <button class="btn gray sm" onclick="editCard('${c.id}')">改</button>
         <button class="btn gray sm" style="color:var(--bad)" onclick="delCard('${c.id}')">删</button>
       </div>
-      <div class="lib-en ${enMasked?'masked':''}" onclick="${enMasked?`showLibEn('${c.id}')`:''}">${enMasked?'🔒 点击显示英文':esc(c.en||'')}</div>
+      <div class="lib-en ${enMasked?'masked':''}" onclick="${enMasked?`showLibEn('${c.id}')`:''}">${enMasked?'🔒 点击显示英文':wrapWords(c.en||'')}</div>
       <div class="lib-zh"><span class="lbl">译文</span>${esc(c.zh||'')}</div>
       ${noteOf(c)?`<div class="lib-note">📌 固定搭配/易错：${esc(noteOf(c))}</div>`:''}
       ${glossOf(c)?`<div class="lib-gloss">🔍 难词/语法：${esc(glossOf(c))}</div>`:''}
@@ -690,6 +730,20 @@ document.querySelectorAll('nav button').forEach(b=>b.addEventListener('click',()
 $('#btnExport').addEventListener('click',doExport);
 $('#btnImport').addEventListener('click',()=>$('#importFile').click());
 $('#modalMask').addEventListener('click',e=>{ if(e.target.id==='modalMask') closeModal(); });
+
+// 点词弹翻译：事件委托，点 .wt 显示，点别处/滚动关闭
+document.addEventListener('click',(e)=>{
+  const wt=e.target.closest('.wt');
+  if(wt){
+    e.stopPropagation();
+    const w=wt.getAttribute('data-w')||'';
+    const r=wt.getBoundingClientRect();
+    showWordTip(w, r.left, r.bottom);
+  } else if(!e.target.closest('#wordTip')){
+    hideWordTip();
+  }
+});
+document.addEventListener('scroll', hideWordTip, true);
 
 window.rate=rate; window.loadMore=loadMore; window.rebuildQueue=rebuildQueue;
 window.markMastered=markMastered; window.prevCard=prevCard; window.toggleRandom=toggleRandom; window.toggleEn=toggleEn;

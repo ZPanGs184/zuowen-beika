@@ -1,0 +1,682 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#1a73e8">
+<title>作文语料背卡</title>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<style>
+:root{
+  --bg:#f5f6fa; --card:#fff; --ink:#1f2430; --muted:#7a8294;
+  --brand:#1a73e8; --brand2:#0b57d0; --line:#e7e9f0;
+  --good:#1e8e3e; --warn:#f9ab00; --bad:#d93025;
+}
+*{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+html,body{margin:0; padding:0; height:100%;}
+body{
+  font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Segoe UI",Roboto,sans-serif;
+  background:var(--bg); color:var(--ink); font-size:16px; line-height:1.6;
+  display:flex; flex-direction:column; height:100%;
+}
+#app{flex:1; display:flex; flex-direction:column; overflow:hidden;}
+header{
+  background:var(--brand); color:#fff; padding:14px 16px;
+  padding-top:calc(14px + env(safe-area-inset-top));
+  display:flex; align-items:center; justify-content:space-between;
+}
+header h1{font-size:18px; margin:0; font-weight:600;}
+header .sub{font-size:12px; opacity:.85;}
+main{flex:1; overflow-y:auto; padding:14px; padding-bottom:80px;}
+nav{
+  position:fixed; bottom:0; left:0; right:0; background:var(--card);
+  border-top:1px solid var(--line); display:flex; z-index:50;
+  padding-bottom:env(safe-area-inset-bottom);
+}
+nav button{
+  flex:1; background:none; border:none; padding:9px 0 7px; color:var(--muted);
+  font-size:12px; display:flex; flex-direction:column; align-items:center; gap:2px;
+}
+nav button .ic{font-size:20px; line-height:1;}
+nav button.on{color:var(--brand); font-weight:600;}
+.btn{
+  display:inline-flex; align-items:center; justify-content:center; gap:6px;
+  border:none; border-radius:10px; padding:11px 16px; font-size:15px; font-weight:600;
+  cursor:pointer; background:var(--brand); color:#fff; min-width:80px;
+}
+.btn:active{transform:scale(.97);}
+.btn.ghost{background:#eef1f8; color:var(--ink);}
+.btn.line{background:none; border:1.5px solid var(--brand); color:var(--brand);}
+.btn.bad{background:var(--bad);}
+.btn.gray{background:#eef1f8; color:var(--muted);}
+.btn.block{width:100%;}
+.btn.sm{padding:8px 12px; font-size:13px; min-width:0; border-radius:8px;}
+.card{background:var(--card); border-radius:14px; padding:16px; margin-bottom:12px; box-shadow:0 1px 3px rgba(0,0,0,.05);}
+.tag{display:inline-block; font-size:11px; padding:2px 8px; border-radius:20px; background:#e8f0fe; color:var(--brand); margin:0 4px 4px 0;}
+.tag.sub{background:#fef7e0; color:#b06000;}
+.badge{display:inline-block; font-size:12px; padding:2px 8px; border-radius:6px; background:#eef1f8; color:var(--muted);}
+.prompt-zh{font-size:20px; font-weight:600; margin:10px 0; line-height:1.7;}
+.answer-en{font-size:18px; margin:10px 0; line-height:1.8; color:#0b3d91; background:#f4f8ff; border-left:3px solid var(--brand); padding:10px 12px; border-radius:8px; white-space:pre-wrap; word-break:break-word;}
+.note{font-size:13px; color:var(--muted); margin-top:6px;}
+.hint{font-size:13px; color:var(--muted);}
+.center{text-align:center;}
+.row{display:flex; gap:8px; flex-wrap:wrap; align-items:center;}
+.grow{flex:1;}
+.mt8{margin-top:8px;} .mt16{margin-top:16px;} .mt4{margin-top:4px;}
+.progress{height:8px; background:#e7e9f0; border-radius:10px; overflow:hidden;}
+.progress > i{display:block; height:100%; background:var(--brand); border-radius:10px; transition:width .3s;}
+.section-title{font-size:15px; font-weight:700; margin:16px 0 8px; color:var(--ink);}
+.list-item{display:flex; align-items:center; gap:10px; padding:11px 12px; background:var(--card); border-radius:12px; margin-bottom:8px;}
+.list-item .zh{font-size:14px; line-height:1.5; flex:1;}
+.list-item .en{font-size:12px; color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:150px;}
+/* 卡片库：纵向卡片，英文完整显示 */
+.lib-item{display:flex; flex-direction:column; gap:8px; padding:12px; background:var(--card); border-radius:12px; margin-bottom:10px; box-shadow:0 1px 3px rgba(0,0,0,.05);}
+.lib-item .lib-top{display:flex; align-items:center; gap:6px; flex-wrap:wrap;}
+.lib-item .lib-en{font-size:15px; line-height:1.7; color:#0b3d91; background:#f4f8ff; border-left:3px solid var(--brand); padding:9px 11px; border-radius:8px; white-space:pre-wrap; word-break:break-word;}
+.lib-item .lib-zh{font-size:13px; color:var(--ink); line-height:1.6;}
+.lib-item .lib-note{font-size:12px; color:#b06000; line-height:1.5;}
+.lib-item .lib-zh .lbl{font-weight:700; color:var(--muted); margin-right:2px;}
+.metric{flex:1; background:var(--card); border-radius:12px; padding:12px; text-align:center; min-width:0;}
+.metric .v{font-size:22px; font-weight:700; color:var(--brand);}
+.metric .l{font-size:12px; color:var(--muted); margin-top:2px;}
+input,textarea,select{
+  width:100%; border:1.5px solid var(--line); border-radius:10px; padding:10px 12px;
+  font-size:15px; font-family:inherit; background:#fff; color:var(--ink);
+}
+input:focus,textarea:focus,select:focus{outline:none; border-color:var(--brand);}
+textarea{min-height:80px; resize:vertical;}
+label{font-size:13px; color:var(--muted); display:block; margin:10px 0 4px;}
+.modal-mask{position:fixed; inset:0; background:rgba(0,0,0,.45); z-index:100; display:flex; align-items:flex-end; justify-content:center;}
+.modal{background:#fff; width:100%; max-width:560px; border-radius:18px 18px 0 0; padding:18px; max-height:88vh; overflow-y:auto; padding-bottom:calc(18px + env(safe-area-inset-bottom));}
+.rate-grid{display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-top:12px;}
+.rate-grid button{padding:12px 4px; border-radius:10px; border:none; font-size:14px; font-weight:600; color:#fff; line-height:1.4;}
+.rate-grid button small{font-weight:400; opacity:.85;}
+.empty{padding:40px 16px; text-align:center; color:var(--muted);}
+.empty .big{font-size:42px; margin-bottom:8px;}
+.toast{position:fixed; top:70px; left:50%; transform:translateX(-50%); background:rgba(0,0,0,.8); color:#fff; padding:9px 18px; border-radius:20px; font-size:14px; z-index:200; opacity:0; transition:opacity .2s; pointer-events:none;}
+.toast.show{opacity:1;}
+.pill{font-size:12px; padding:3px 10px; border-radius:16px; border:1px solid var(--line); background:#fff; color:var(--ink);}
+.pill.on{background:var(--brand); color:#fff; border-color:var(--brand);}
+.bigcat{flex:1; min-width:0; padding:14px 6px; border-radius:12px; border:1.5px solid var(--line); background:#fff; color:var(--ink); font-size:15px; font-weight:700; display:flex; flex-direction:column; align-items:center; gap:3px; cursor:pointer;}
+.bigcat small{font-size:11px; font-weight:400; color:var(--muted);}
+.bigcat.on{background:var(--brand); color:#fff; border-color:var(--brand);}
+.bigcat.on small{color:rgba(255,255,255,.85);}
+.switch{position:relative; width:48px; height:28px; background:#cfd4de; border-radius:20px; transition:.2s; flex-shrink:0;}
+.switch.on{background:var(--brand);}
+.switch::after{content:''; position:absolute; top:3px; left:3px; width:22px; height:22px; background:#fff; border-radius:50%; transition:.2s;}
+.switch.on::after{left:23px;}
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <div>
+      <h1>作文语料背卡</h1>
+      <div class="sub" id="headerSub">考研英语大小作文</div>
+    </div>
+    <div class="row" style="gap:6px;">
+      <button class="btn ghost sm" id="btnImport">导入</button>
+      <button class="btn ghost sm" id="btnExport">导出</button>
+    </div>
+  </header>
+  <main id="main"></main>
+  <nav>
+    <button data-tab="study" class="on"><span class="ic">📖</span>背卡</button>
+    <button data-tab="library"><span class="ic">🗂️</span>卡片库</button>
+    <button data-tab="stats"><span class="ic">📊</span>统计</button>
+    <button data-tab="settings"><span class="ic">⚙️</span>设置</button>
+  </nav>
+</div>
+<div class="toast" id="toast"></div>
+<div class="modal-mask" id="modalMask" style="display:none;">
+  <div class="modal" id="modalBox"></div>
+</div>
+<script src="data-big.js"></script>
+<script src="data-small.js"></script>
+<script src="data-notes.js"></script>
+<script>
+'use strict';
+/* ============ 数据与存储 ============ */
+const BUILTIN = (typeof BIG_CARDS!=='undefined'?BIG_CARDS:[]).concat(typeof SMALL_CARDS!=='undefined'?SMALL_CARDS:[]);
+const K_CARDS='cc_cards_custom_v1', K_PROG='cc_progress_v1', K_SET='cc_settings_v1', K_OVR='cc_overrides_v1', K_HID='cc_hidden_v1';
+
+let customCards = load(K_CARDS, []);
+let overrides = load(K_OVR, {});
+let hidden = load(K_HID, []);
+let progress = load(K_PROG, {});
+let settings = Object.assign({sprint:true, startDate:todayStr(), sprintDays:10, realStartDate:null}, load(K_SET, {}));
+
+// 记录「真正开始背」的那天：首次有学习记录时自动写入，且以最早的学习记录日期为准
+function ensureStartDate(){
+  if(settings.realStartDate) return;
+  // 从 progress 里找最早的学习日期
+  let earliest=null;
+  Object.values(progress).forEach(p=>{ if(p.lastDate && (!earliest || p.lastDate<earliest)) earliest=p.lastDate; });
+  settings.realStartDate = earliest || todayStr();
+  save(K_SET, settings);
+}
+function startDate(){
+  ensureStartDate();
+  return settings.realStartDate || settings.startDate;
+}
+
+function load(k, d){ try{ const v=localStorage.getItem(k); return v?JSON.parse(v):d; }catch(e){ return d; } }
+function save(k, v){ localStorage.setItem(k, JSON.stringify(v)); }
+
+// 给内置卡补稳定 id
+(function(){ let i=0; BUILTIN.forEach(c=>{ if(!c.id) c.id='b'+(i++); }); })();
+
+// allCards：内置(非隐藏，应用覆盖) + 自定义
+function allCards(){
+  const base = BUILTIN.filter(c=>!hidden.includes(c.id)).map(c=>Object.assign({}, c, overrides[c.id]||{}));
+  return base.concat(customCards);
+}
+function cardById(id){ return allCards().find(c=>c.id===id); }
+function isBuiltin(id){ return BUILTIN.some(c=>c.id===id); }
+
+function todayStr(){ const d=new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
+function daysBetween(a,b){ const da=new Date(a+'T00:00:00'), db=new Date(b+'T00:00:00'); return Math.round((db-da)/86400000); }
+function uid(){ return 'u'+Date.now()+'_'+Math.floor(Math.random()*1000); }
+
+/* ============ 冲刺与间隔 ============ */
+function sprintDays(){ return Math.max(2, parseInt(settings.sprintDays)||10); }
+function dayIndex(){ return Math.max(0, daysBetween(startDate(), todayStr())); }
+function sprintPhase(){ return dayIndex() >= sprintDays() ? 'review' : 'learn'; }
+function intervalMs(rating){
+  if(rating===1) return settings.sprint ? 15*60*1000 : 60*60*1000; // 忘记
+  if(rating===2) return 1*24*3600*1000;                            // 模糊
+  if(rating===3) return (settings.sprint?1:3)*24*3600*1000;        // 记住
+  return (settings.sprint?3:7)*24*3600*1000;                       // 熟练
+}
+// 优先级：模板句架 > 词块/故事线 > 短语（冲刺时先背骨架）
+function catWeight(cat){
+  if(cat.startsWith('小作文·格式')) return 0;
+  if(cat.startsWith('小作文·首段')||cat.startsWith('小作文·尾段')) return 1;
+  if(cat.startsWith('小作文·套路')) return 2;
+  if(cat.startsWith('小作文·目的词块')) return 3;
+  if(cat.startsWith('小作文·故事线')) return 4;
+  if(cat.startsWith('小作文·告示')||cat.startsWith('小作文·投诉')||cat.startsWith('小作文·申请')||cat.startsWith('小作文·辞职')||cat.startsWith('小作文·会议纪要')) return 5;
+  return 6; // 大作文短语
+}
+
+/* ============ 今日队列 ============ */
+function dueIds(){
+  const now=Date.now();
+  return Object.keys(progress).filter(id=>progress[id].due && progress[id].due<=now);
+}
+function newPool(){
+  const learned=new Set(Object.keys(progress));
+  return allCards().filter(c=>!learned.has(c.id)).sort((a,b)=>catWeight(a.c)-catWeight(b.c));
+}
+function dailyNewQuota(){
+  const total=allCards().length;
+  if(!settings.sprint) return 99999;
+  const days = sprintDays();
+  const di = dayIndex();
+  // 已超过计划天数：进入复习，不再派新卡
+  if(di >= days) return 0;
+  // 每天应学张数（按天数均摊）
+  const perDay = Math.ceil(total / days);
+  // 到今天为止，累计应学 = 已过去的天数(含今天) × 每天配额
+  const elapsed = di + 1;
+  const shouldLearned = Math.min(total, elapsed * perDay);
+  // 已学张数
+  const learned = Object.keys(progress).length;
+  // 今日应补 = 累计应学 - 已学（含之前欠账）
+  const need = shouldLearned - learned;
+  return Math.max(0, need);
+}
+
+let queue=[]; let qi=0; let extraOpen=false;
+let studyCat='all', studySub='all';  // 类型筛选：'all'|'big'|'small'，及具体分类 c.c
+let randomMode=false;  // 随机模式：新卡随机给，只给未学过的
+function studyMatches(c){
+  if(!c) return false;
+  if(studyCat==='all') return true;
+  const isBig = c.c && c.c.startsWith('大作文');
+  const isSmall = c.c && c.c.startsWith('小作文');
+  if(studyCat==='big' && !isBig) return false;
+  if(studyCat==='small' && !isSmall) return false;
+  if(studySub!=='all' && c.c!==studySub) return false;
+  return true;
+}
+function shuffle(arr){
+  const a=arr.slice();
+  for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; }
+  return a;
+}
+function buildQueue(){
+  const due = dueIds().filter(id=>studyMatches(cardById(id)));
+  const news = newPool().filter(studyMatches); // newPool 已排除 progress 里的（已学）卡
+  const quota = studyCat==='all' ? dailyNewQuota() : 99999;  // 专项练习不限额
+  const dueSet=new Set(due);
+  const newsLimited=news.filter(c=>!dueSet.has(c.id)).slice(0, quota);
+  // 随机模式：新卡随机打乱（只含未学，newPool 已保证）
+  const newsIds = randomMode ? shuffle(newsLimited.map(c=>c.id)) : newsLimited.map(c=>c.id);
+  queue = due.concat(newsIds);
+  qi=0; extraOpen=false;
+}
+function toggleRandom(){
+  randomMode=!randomMode;
+  buildQueue();
+  renderStudy();
+}
+
+/* ============ 渲染 ============ */
+let currentTab='study';
+function $(sel){ return document.querySelector(sel); }
+function esc(s){ return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+function toast(msg){ const t=$('#toast'); t.textContent=msg; t.classList.add('show'); clearTimeout(t._tm); t._tm=setTimeout(()=>t.classList.remove('show'),1600); }
+
+function render(){
+  $('#main').innerHTML = '';
+  if(currentTab==='study'){ buildQueue(); renderStudy(); }
+  else if(currentTab==='library') renderLibrary();
+  else if(currentTab==='stats') renderStats();
+  else renderSettings();
+  document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on', b.dataset.tab===currentTab));
+}
+
+/* ---------- 背卡 ---------- */
+function renderStudy(){
+  const m=$('#main');
+  const total=allCards().length;
+  const nBig = allCards().filter(c=>c.c&&c.c.startsWith('大作文')).length;
+  const nSmall = allCards().filter(c=>c.c&&c.c.startsWith('小作文')).length;
+  m.innerHTML = `
+    <div id="studyStats"></div>
+    <div class="card">
+      <div class="hint" style="margin-bottom:10px;">① 选类型（点一下就开始背这类）：</div>
+      <div class="row" id="catBtns" style="gap:10px;">
+        <button class="bigcat ${studyCat==='all'?'on':''}" onclick="pickCat('all')">全部<small>${total}张</small></button>
+        <button class="bigcat ${studyCat==='big'?'on':''}" onclick="pickCat('big')">大作文<small>${nBig}张</small></button>
+        <button class="bigcat ${studyCat==='small'?'on':''}" onclick="pickCat('small')">小作文<small>${nSmall}张</small></button>
+      </div>
+      <div class="row mt8" id="subBtns" style="gap:8px;"></div>
+      <div class="row mt8" style="align-items:center;justify-content:space-between;">
+        <div class="hint">🎲 随机给卡（只给没背过的）</div>
+        <div class="switch ${randomMode?'on':''}" id="swRandom" onclick="toggleRandom()"></div>
+      </div>
+    </div>
+    <div id="studyArea"></div>`;
+  renderStudyStats();
+  renderSubBtns();
+  renderCard();
+}
+
+// 只重绘首页统计卡（评级/背熟后实时刷新数字，不影响正在背的卡）
+function renderStudyStats(){
+  const box=$('#studyStats'); if(!box) return;
+  const total=allCards().length;
+  const learned=Object.keys(progress).length;
+  const di=dayIndex();
+  const quota=dailyNewQuota();
+  const todayDone=Object.values(progress).filter(p=>p.lastDate===todayStr()).length;
+  const repsTotal=Object.values(progress).reduce((s,p)=>s+(p.reps||0),0);
+  const dueNow=dueIds().filter(id=>studyMatches(cardById(id))).length;
+  const remain=Math.max(0, total-learned);
+  const phaseTxt = settings.sprint
+    ? (sprintPhase()==='learn' ? `第 ${di+1}/${sprintDays()} 天` : '冲刺已结束，巩固复习')
+    : '标准间隔重复';
+  box.innerHTML = `
+    <div class="card">
+      <div class="row">
+        <div class="grow">
+          <div class="hint">📅 ${phaseTxt} · 版本 0.1</div>
+          <div class="row mt4" style="font-size:13px;">
+            <span class="badge">今天该背 ${quota} 张</span>
+            <span class="badge">已背 ${todayDone} 张</span>
+          </div>
+        </div>
+      </div>
+      <div class="progress mt8"><i style="width:${total?Math.round(learned/total*100):0}%"></i></div>
+      <div class="row mt8">
+        <div class="metric"><div class="v">${todayDone}</div><div class="l">今日已背(张)</div></div>
+        <div class="metric"><div class="v">${quota}</div><div class="l">今日目标(张)</div></div>
+        <div class="metric"><div class="v">${repsTotal}</div><div class="l">累计复习次数</div></div>
+      </div>
+      <div class="row mt8">
+        <div class="metric"><div class="v">${remain}</div><div class="l">还剩未学(张)</div></div>
+        <div class="metric"><div class="v">${dueNow}</div><div class="l">今日到期复习(张)</div></div>
+        <div class="metric"><div class="v">${learned}/${total}</div><div class="l">总进度(张)</div></div>
+      </div>
+    </div>`;
+}
+function renderSubBtns(){
+  const box=$('#subBtns'); if(!box) return;
+  if(studyCat==='all'){ box.innerHTML='<span class="hint">↑ 选「大作文」或「小作文」后可再细分</span>'; return; }
+  const prefix = studyCat==='big' ? '大作文' : '小作文';
+  const subs = [...new Set(allCards().filter(c=>c.c&&c.c.startsWith(prefix)).map(c=>c.c))].sort();
+  box.innerHTML = `<span class="pill ${studySub==='all'?'on':''}" onclick="pickSub('all')">${studyCat==='big'?'全部大作文':'全部小作文'}</span>` +
+    subs.map(c=>`<span class="pill ${studySub===c?'on':''}" onclick="pickSub(&quot;${esc(c)}&quot;)">${esc(c.replace(prefix+'·',''))}·${allCards().filter(x=>x.c===c).length}</span>`).join('');
+}
+function pickCat(c){ studyCat=c; studySub='all'; buildQueue(); renderStudy(); }
+function pickSub(s){ studySub=s; buildQueue(); renderStudy(); }
+function renderCard(){
+  const area=$('#studyArea');
+  if(!area) return;
+  if(qi>=queue.length){
+    const more = newPool().filter(studyMatches).length; // 还有多少未学
+    area.innerHTML = `
+      <div class="empty">
+        <div class="big">🎉</div>
+        <div>这一组背完了！</div>
+        <div class="hint mt8">${more>0?('还有 '+more+' 张新卡可提前学。'):'全部新卡都已学过，去复习到期卡吧。'}</div>
+        ${more>0?`<button class="btn mt16" onclick="loadMore()">提前学更多新卡</button>`:''}
+        <button class="btn ghost block mt8" onclick="rebuildQueue()">重新排队</button>
+      </div>`;
+    return;
+  }
+  const c=cardById(queue[qi]);
+  if(!c){ qi++; renderCard(); return; }
+  area.innerHTML = `
+    <div class="card">
+      <div class="row">
+        <span class="tag">${esc(c.c||'')}</span>
+        <span class="tag sub">${esc(c.s||'')}</span>
+        <span class="grow"></span>
+        <button class="btn ghost sm" onclick="prevCard()" ${qi<=0?'disabled style="opacity:.4"':''}>← 上一张</button>
+        <span class="hint">${qi+1}/${queue.length}</span>
+      </div>
+      <div class="answer-en">${esc(c.en||'')}</div>
+      <div class="lib-zh"><span class="lbl">译文</span>${esc(c.zh||'')}</div>
+      ${noteOf(c)?`<div class="lib-note">📌 固定搭配/易错：${esc(noteOf(c))}</div>`:''}
+      <div class="hint mt16">自评熟练度：</div>
+      <div class="rate-grid">
+        <button style="background:#d93025" onclick="rate(1)">忘记<br><small>${settings.sprint?'15分钟':'1小时'}</small></button>
+        <button style="background:#f9ab00" onclick="rate(2)">模糊<br><small>1天</small></button>
+        <button style="background:#1e8e3e" onclick="rate(4)">熟练<br><small>${settings.sprint?'3天':'7天'}</small></button>
+      </div>
+      <button class="btn gray block mt8" onclick="markMastered()">✅ 已背熟，不再出现</button>
+    </div>`;
+}
+function prevCard(){
+  if(qi<=0) return;
+  qi--;
+  renderCard();
+}
+function rate(r){
+  const id=queue[qi];
+  const c=cardById(id);
+  if(!c) return;
+  const p = progress[id] || {reps:0};
+  p.status=r; p.reps=(p.reps||0)+1; p.due=Date.now()+intervalMs(r); p.last=Date.now(); p.lastDate=todayStr();
+  progress[id]=p; save(K_PROG,progress);
+  qi++;
+  renderCard();
+  updateStudyHead();
+}
+function markMastered(){
+  // 标记已背熟：status=4（熟练），写入 progress 后 newPool 永久排除，不再出现
+  const id=queue[qi];
+  const c=cardById(id);
+  if(!c) return;
+  const p = progress[id] || {reps:0};
+  p.status=4; p.reps=(p.reps||0)+1; p.mastered=true; p.due=Date.now()+3650*24*3600*1000; p.last=Date.now(); p.lastDate=todayStr();
+  progress[id]=p; save(K_PROG,progress);
+  qi++;
+  renderCard();
+  updateStudyHead();
+  toast('已标记背熟，计数 +1，不再出现');
+}
+function updateStudyHead(){
+  renderStudyStats();
+}
+function loadMore(){
+  // 追加全部剩余新卡
+  const learned=new Set(Object.keys(progress));
+  const more=newPool().filter(studyMatches).filter(c=>!learned.has(c.id));
+  const existing=new Set(queue);
+  const add=more.filter(c=>!existing.has(c.id)).map(c=>c.id);
+  if(!add.length){ toast('没有更多新卡了'); return; }
+  queue=queue.concat(add); renderCard(); toast('已加入 '+add.length+' 张');
+}
+function rebuildQueue(){ buildQueue(); renderStudy(); }
+
+/* ---------- 卡片库 ---------- */
+let libFilter='all', libSearch='';
+function renderLibrary(){
+  const m=$('#main');
+  const cats=[...new Set(allCards().map(c=>c.c))].sort();
+  const filtered=allCards().filter(c=>{
+    if(libFilter!=='all' && c.c!==libFilter) return false;
+    if(libSearch && !(c.zh+' '+c.en+' '+c.c).toLowerCase().includes(libSearch.toLowerCase())) return false;
+    return true;
+  });
+  m.innerHTML = `
+    <div class="card">
+      <input id="libSearch" placeholder="🔍 搜索中文或英文…" value="${esc(libSearch)}">
+      <div class="row mt8" id="catPills" style="max-height:120px;overflow:auto;"></div>
+      <button class="btn block mt16" onclick="openCardForm()">＋ 新增卡片</button>
+    </div>
+    <div class="hint">筛选出 ${filtered.length} 张（共 ${allCards().length} 张）</div>
+    <div id="libList" class="mt8"></div>`;
+  const cp=$('#catPills');
+  cp.innerHTML = `<span class="pill ${libFilter==='all'?'on':''}" onclick="setFilter('all')">全部</span>` +
+    cats.map(c=>`<span class="pill ${libFilter===c?'on':''}" onclick="setFilter(&quot;${esc(c)}&quot;)">${esc(c)}</span>`).join('');
+  const list=$('#libList');
+  if(!filtered.length) list.innerHTML='<div class="empty"><div class="big">🔍</div><div>没有匹配的卡片</div></div>';
+  else list.innerHTML = filtered.slice(0,300).map(c=>{
+    const p=progress[c.id]; const st = p?['','忘记','模糊','记住','熟练'][p.status]:'未学';
+    const isB=isBuiltin(c.id);
+    return `<div class="lib-item">
+      <div class="lib-top">
+        <span class="tag">${esc(c.c||'')}</span>
+        <span class="tag sub">${esc(c.s||'')}</span>
+        <span class="badge">${st}</span>
+        ${isB?'<span class="badge">内置</span>':''}
+        <span class="grow"></span>
+        <button class="btn gray sm" onclick="editCard('${c.id}')">改</button>
+        <button class="btn gray sm" style="color:var(--bad)" onclick="delCard('${c.id}')">删</button>
+      </div>
+      <div class="lib-en">${esc(c.en||'')}</div>
+      <div class="lib-zh"><span class="lbl">译文</span>${esc(c.zh||'')}</div>
+      ${noteOf(c)?`<div class="lib-note">📌 固定搭配/易错：${esc(noteOf(c))}</div>`:''}
+    </div>`;
+  }).join('');
+  $('#libSearch').addEventListener('input', e=>{ libSearch=e.target.value; renderLibrary(); });
+}
+function setFilter(f){ libFilter=f; renderLibrary(); }
+
+function openCardForm(id){
+  const c = id?cardById(id):null;
+  const cats=[...new Set(allCards().map(x=>x.c))].sort();
+  openModal(`
+    <h2 style="margin:0 0 12px">${c?'编辑卡片':'新增卡片'}</h2>
+    ${c&&isBuiltin(id)?'<p class="hint">内置卡：修改会保存为你的个人覆盖，不影响原语料。</p>':''}
+    <label>分类（如 大作文·和谐 / 小作文·套路一策划活动）</label>
+    <input id="f_c" list="catList" value="${esc(c?c.c:'')}">
+    <datalist id="catList">${cats.map(x=>`<option value="${esc(x)}">`).join('')}</datalist>
+    <label>子类 / 栏目</label>
+    <input id="f_s" value="${esc(c?c.s:'')}">
+    <label>中文提示（正面）</label>
+    <textarea id="f_zh">${esc(c?c.zh:'')}</textarea>
+    <label>英文（答案，背面）</label>
+    <textarea id="f_en">${esc(c?c.en:'')}</textarea>
+    <label>备注（可选）</label>
+    <input id="f_n" value="${esc(c?c.n:'')}">
+    <div class="row mt16">
+      <button class="btn ghost grow" onclick="closeModal()">取消</button>
+      <button class="btn grow" onclick="saveCard('${id||''}')">保存</button>
+    </div>`);
+}
+function saveCard(id){
+  const c_=$('#f_c').value.trim(), s=$('#f_s').value.trim(), zh=$('#f_zh').value.trim(), en=$('#f_en').value.trim(), n=$('#f_n').value.trim();
+  if(!zh||!en){ toast('中文和英文都要填'); return; }
+  if(id){
+    if(isBuiltin(id)){
+      // 写覆盖层
+      overrides[id]={c:c_, s, zh, en, n}; save(K_OVR,overrides);
+    }else{
+      const t=customCards.find(c=>c.id===id);
+      if(t) Object.assign(t,{c:c_, s, zh, en, n});
+      save(K_CARDS,customCards);
+    }
+  }else{
+    customCards.push({id:uid(), c:c_||'自定义', s, zh, en, n});
+    save(K_CARDS,customCards);
+  }
+  closeModal(); renderLibrary(); toast('已保存');
+}
+function editCard(id){ openCardForm(id); }
+function delCard(id){
+  const c=cardById(id); if(!c) return;
+  openModal(`<h2 style="margin:0 0 8px">删除卡片</h2><p class="hint">确定删除这张卡片？删除后不会出现在背诵中。</p>
+    <div class="row mt16"><button class="btn ghost grow" onclick="closeModal()">取消</button>
+    <button class="btn bad grow" onclick="confirmDel('${id}')">删除</button></div>`);
+}
+function confirmDel(id){
+  if(isBuiltin(id)){
+    if(!hidden.includes(id)) hidden.push(id); save(K_HID,hidden);
+  }else{
+    customCards=customCards.filter(c=>c.id!==id); save(K_CARDS,customCards);
+  }
+  delete progress[id]; save(K_PROG,progress);
+  closeModal(); renderLibrary(); toast('已删除');
+}
+
+/* ---------- 统计 ---------- */
+function renderStats(){
+  const m=$('#main');
+  const all=allCards();
+  const learned=Object.keys(progress).length;
+  const mastered=Object.values(progress).filter(p=>p.status>=3).length;
+  const repsTotal=Object.values(progress).reduce((s,p)=>s+(p.reps||0),0);
+  const todayDone=Object.values(progress).filter(p=>p.lastDate===todayStr()).length;
+  const catMap={};
+  all.forEach(c=>{ catMap[c.c]=catMap[c.c]||{total:0,learned:0,mastered:0}; catMap[c.c].total++; });
+  Object.keys(progress).forEach(id=>{ const c=cardById(id); if(c&&catMap[c.c]){ catMap[c.c].learned++; if(progress[id].status>=3) catMap[c.c].mastered++; }});
+  const rows=Object.keys(catMap).sort((a,b)=>catWeight(a)-catWeight(b)).map(k=>{
+    const d=catMap[k]; const pct=d.total?Math.round(d.learned/d.total*100):0;
+    return `<div class="list-item"><div class="zh">${esc(k)}<div class="progress mt8"><i style="width:${pct}%;background:${pct>=80?'var(--good)':pct>=40?'var(--brand)':'var(--warn)'}"></i></div></div>
+      <div class="hint" style="text-align:right;white-space:nowrap">${d.learned}/${d.total}<br><small>熟 ${d.mastered}</small></div></div>`;
+  }).join('');
+  m.innerHTML = `
+    <div class="row">
+      <div class="metric"><div class="v">${learned}</div><div class="l">已学 / ${all.length}</div></div>
+      <div class="metric"><div class="v">${mastered}</div><div class="l">已掌握</div></div>
+      <div class="metric"><div class="v">${repsTotal}</div><div class="l">累计复习</div></div>
+    </div>
+    <div class="row mt8">
+      <div class="metric"><div class="v">${todayDone}</div><div class="l">今日已背</div></div>
+      <div class="metric"><div class="v">${Math.round(all?learned/all*100:0)}%</div><div class="l">总进度</div></div>
+      <div class="metric"><div class="v">${dayIndex()+1}</div><div class="l">冲刺天数</div></div>
+    </div>
+    <div class="section-title">各分类掌握进度</div>
+    ${rows || '<div class="empty">暂无数据</div>'}`;
+}
+
+/* ---------- 设置 ---------- */
+function renderSettings(){
+  const m=$('#main');
+  m.innerHTML = `
+    <div class="card">
+      <div class="row">
+        <div class="grow">
+          <div style="font-weight:600">几天内背完（冲刺规划）</div>
+          <div class="hint">设个天数，App 自动把新卡平均摊到每天</div>
+        </div>
+        <div class="switch ${settings.sprint?'on':''}" id="swSprint" onclick="toggleSprint()"></div>
+      </div>
+      <label>计划几天内背完（2~60 天）</label>
+      <input type="number" id="sprintDays" value="${sprintDays()}" min="2" max="60" step="1"
+        onchange="settings.sprintDays=Math.max(2,Math.min(60,parseInt(this.value)||10));save(K_SET,settings);toast('已保存');render();">
+      <div class="hint mt4">共 ${allCards().length} 张，已学 ${Object.keys(progress).length} 张 → 剩余 ${allCards().length-Object.keys(progress).length} 张，每天约背 ${Math.ceil(allCards().length/sprintDays())} 张（欠账会自动累计到之后几天）</div>
+      <div class="hint mt4">📅 开始日：${startDate()}（自动记录你第一次背卡的那天）</div>
+      <div class="hint mt4">今天是第 ${dayIndex()+1} 天${sprintPhase()==='review'?'（已过计划天数，进入巩固复习）':''}；今日还需补 ${dailyNewQuota()} 张</div>
+    </div>
+    <div class="card">
+      <div class="section-title" style="margin-top:0">装到桌面</div>
+      <p class="hint">点下面按钮，一键弹出「添加到主屏幕」提示，装成独立图标。</p>
+      <button class="btn block" id="installBtn" onclick="installApp()">📲 一键安装到桌面</button>
+      <div class="hint mt8" id="installTip">（若按钮没反应，说明浏览器已装过或需手动从菜单添加）</div>
+    </div>
+    <div class="card">
+      <div class="section-title" style="margin-top:0">数据备份</div>
+      <p class="hint">所有数据都存在本机浏览器（localStorage），不联网、不上传。导出 JSON 后换机/清缓存可恢复。</p>
+      <button class="btn block" onclick="doExport()">📤 导出备份</button>
+      <button class="btn line block mt8" onclick="$('#importFile').click()">📥 导入备份</button>
+      <input type="file" id="importFile" accept=".json,application/json" style="display:none" onchange="doImport(this)">
+    </div>
+    <div class="card">
+      <div class="section-title" style="margin-top:0;color:var(--bad)">危险操作</div>
+      <button class="btn block" style="background:#d93025" onclick="confirmReset()">🔄 清空学习进度</button>
+      <div class="hint mt8">只清学习进度，不清卡片内容。</div>
+    </div>
+    <div class="card">
+      <div class="hint">卡片：共 ${allCards().length} 张（内置 ${BUILTIN.length} + 自定义 ${customCards.length}，隐藏 ${hidden.length}）<br>
+      语料来源：南萧大小作文一页纸（免费开源）</div>
+    </div>`;
+}
+function toggleSprint(){ settings.sprint=!settings.sprint; save(K_SET,settings); renderSettings(); }
+function confirmReset(){
+  openModal(`<h2 style="margin:0 0 8px">清空进度</h2><p class="hint">确定清空所有学习进度？卡片内容保留。</p>
+    <div class="row mt16"><button class="btn ghost grow" onclick="closeModal()">取消</button>
+    <button class="btn bad grow" onclick="doReset()">清空</button></div>`);
+}
+function doReset(){ progress={}; save(K_PROG,progress); closeModal(); toast('已清空进度'); renderSettings(); }
+
+/* ---------- 导入导出 ---------- */
+function doExport(){
+  const data={app:'作文语料背卡', ver:1, exportedAt:new Date().toISOString(), settings, progress, customCards, overrides, hidden};
+  const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});
+  const a=document.createElement('a'); a.href=URL.createObjectURL(blob);
+  a.download='作文语料背卡备份-'+todayStr()+'.json'; a.click();
+  URL.revokeObjectURL(a.href); toast('已导出');
+}
+function doImport(input){
+  const f=input.files[0]; if(!f) return;
+  const r=new FileReader();
+  r.onload=()=>{ try{
+    const d=JSON.parse(r.result);
+    if(d.app!=='作文语料背卡' && !d.progress && !d.customCards) throw new Error('不是本 App 的备份文件');
+    if(d.settings) settings=Object.assign(settings,d.settings);
+    if(d.progress) progress=d.progress;
+    if(d.customCards) customCards=d.customCards;
+    if(d.overrides) overrides=d.overrides;
+    if(d.hidden) hidden=d.hidden;
+    save(K_SET,settings); save(K_PROG,progress); save(K_CARDS,customCards); save(K_OVR,overrides); save(K_HID,hidden);
+    toast('导入成功'); render();
+  }catch(e){ toast('导入失败：'+e.message); } };
+  r.readAsText(f); input.value='';
+}
+
+/* ---------- 弹窗 ---------- */
+function openModal(html){ $('#modalBox').innerHTML=html; $('#modalMask').style.display='flex'; }
+function closeModal(){ $('#modalMask').style.display='none'; }
+
+/* ---------- 事件 ---------- */
+document.querySelectorAll('nav button').forEach(b=>b.addEventListener('click',()=>{ currentTab=b.dataset.tab; render(); }));
+$('#btnExport').addEventListener('click',doExport);
+$('#btnImport').addEventListener('click',()=>$('#importFile').click());
+$('#modalMask').addEventListener('click',e=>{ if(e.target.id==='modalMask') closeModal(); });
+
+window.rate=rate; window.loadMore=loadMore; window.rebuildQueue=rebuildQueue;
+window.markMastered=markMastered; window.prevCard=prevCard; window.toggleRandom=toggleRandom;
+window.pickCat=pickCat; window.pickSub=pickSub;
+window.setFilter=setFilter; window.openCardForm=openCardForm; window.editCard=editCard;
+window.delCard=delCard; window.confirmDel=confirmDel; window.saveCard=saveCard;
+window.closeModal=closeModal; window.toggleSprint=toggleSprint; window.confirmReset=confirmReset;
+window.doReset=doReset; window.doExport=doExport; window.doImport=doImport; window.installApp=installApp;
+
+/* ---------- PWA 安装到桌面 ---------- */
+let deferredPrompt=null;
+window.addEventListener('beforeinstallprompt',(e)=>{
+  e.preventDefault();
+  deferredPrompt=e;
+  const tip=$('#installTip'); if(tip) tip.textContent='✅ 可安装：点上方按钮即可装到桌面';
+});
+function installApp(){
+  if(!deferredPrompt){ toast('浏览器暂未提供安装入口，可从浏览器菜单手动添加'); return; }
+  deferredPrompt.prompt();
+  deferredPrompt.userChoice.then(()=>{ deferredPrompt=null; });
+}
+
+render();
+if('serviceWorker' in navigator){
+  window.addEventListener('load',()=>{ navigator.serviceWorker.register('sw.js').catch(()=>{}); });
+}
+</script>
+</body>
+</html>

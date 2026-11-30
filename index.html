@@ -327,7 +327,7 @@ function renderStudyStats(){
     <div class="card">
       <div class="row">
         <div class="grow">
-          <div class="hint">📅 ${phaseTxt} · 版本 0.3</div>
+          <div class="hint">📅 ${phaseTxt} · 版本 0.4</div>
           <div class="row mt4" style="font-size:13px;">
             <span class="badge">今天该背 ${quota} 张</span>
             <span class="badge">已背 ${todayDone} 张</span>
@@ -447,12 +447,14 @@ function loadMore(){
 function rebuildQueue(){ buildQueue(); renderStudy(); }
 
 /* ---------- 卡片库 ---------- */
-let libFilter='all', libSearch=''; let libFav=false; let libHideEn=false; const libShown=new Set();
+let libFilter='all', libSearch=''; let libFav=false; let libHideEn=false; let libSub='all'; const libShown=new Set();
 function renderLibrary(){
   const m=$('#main');
   const cats=[...new Set(allCards().map(c=>c.c))].sort();
+  const subs=[...new Set(allCards().filter(c=>libFilter==='all'||c.c===libFilter).map(c=>c.s).filter(Boolean))].sort();
   const filtered=allCards().filter(c=>{
     if(libFilter!=='all' && c.c!==libFilter) return false;
+    if(libSub!=='all' && c.s!==libSub) return false;
     if(libFav && !favorites.includes(c.id)) return false;
     if(libSearch && !(c.zh+' '+c.en+' '+c.c).toLowerCase().includes(libSearch.toLowerCase())) return false;
     return true;
@@ -465,13 +467,19 @@ function renderLibrary(){
         <span class="pill ${libHideEn?'on':''}" onclick="toggleLibEn()">🙈 隐藏英文</span>
       </div>
       <div class="row mt8" id="catPills" style="max-height:120px;overflow:auto;"></div>
+      <div class="row mt8" id="subPills" style="max-height:120px;overflow:auto;"></div>
       <button class="btn block mt16" onclick="openCardForm()">＋ 新增卡片</button>
     </div>
     <div class="hint">筛选出 ${filtered.length} 张（共 ${allCards().length} 张）</div>
     <div id="libList" class="mt8"></div>`;
   const cp=$('#catPills');
   cp.innerHTML = `<span class="pill ${libFilter==='all'?'on':''}" onclick="setFilter('all')">全部</span>` +
-    cats.map(c=>`<span class="pill ${libFilter===c?'on':''}" onclick="setFilter(&quot;${esc(c)}&quot;)">${esc(c)}</span>`).join('');
+    cats.map(c=>`<span class="pill ${libFilter===c?'on':''}" onclick="setFilter(&quot;${esc(c)}&quot;)">${esc(c.replace(/^大作文·|^小作文·/,''))}</span>`).join('');
+  const sp=$('#subPills');
+  sp.innerHTML = subs.length
+    ? `<span class="pill ${libSub==='all'?'on':''}" onclick="setSub('all')">全部子栏</span>` +
+      subs.map(s=>`<span class="pill ${libSub===s?'on':''}" onclick="setSub(&quot;${esc(s)}&quot;)">${esc(s)}</span>`).join('')
+    : '<span class="hint">↑ 先选一个分类，再按子栏（黄色小标题）细分</span>';
   const list=$('#libList');
   if(!filtered.length) list.innerHTML='<div class="empty"><div class="big">🔍</div><div>没有匹配的卡片</div></div>';
   else list.innerHTML = filtered.slice(0,300).map(c=>{
@@ -497,7 +505,8 @@ function renderLibrary(){
   }).join('');
   $('#libSearch').addEventListener('input', e=>{ libSearch=e.target.value; renderLibrary(); });
 }
-function setFilter(f){ libFilter=f; renderLibrary(); }
+function setFilter(f){ libFilter=f; libSub='all'; renderLibrary(); }
+function setSub(s){ libSub=s; renderLibrary(); }
 function toggleFav(id){
   if(favorites.includes(id)) favorites=favorites.filter(x=>x!==id);
   else favorites.push(id);
@@ -685,7 +694,7 @@ $('#modalMask').addEventListener('click',e=>{ if(e.target.id==='modalMask') clos
 window.rate=rate; window.loadMore=loadMore; window.rebuildQueue=rebuildQueue;
 window.markMastered=markMastered; window.prevCard=prevCard; window.toggleRandom=toggleRandom; window.toggleEn=toggleEn;
 window.pickCat=pickCat; window.pickSub=pickSub;
-window.setFilter=setFilter; window.openCardForm=openCardForm; window.editCard=editCard;
+window.setFilter=setFilter; window.setSub=setSub; window.openCardForm=openCardForm; window.editCard=editCard;
 window.toggleFav=toggleFav; window.toggleFavOnly=toggleFavOnly;
 window.toggleLibEn=toggleLibEn; window.showLibEn=showLibEn;
 window.delCard=delCard; window.confirmDel=confirmDel; window.saveCard=saveCard;

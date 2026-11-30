@@ -107,7 +107,7 @@ const EXTRA_NOTES = {
   "a new development pattern": "pattern 双 t",
   "innovation in core technologies": "technologies 用复数",
   "new industrialization": "industrialization 拼写",
-  "quality improvement": "improvement 拼写",
+  "quality strength": "strength 拼写",
   "national cyber capability": "cyber 拼写",
   "building a digital China": "digital 拼写",
   "a strong education system": "education 拼写",

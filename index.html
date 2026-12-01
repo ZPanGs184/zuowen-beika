@@ -161,6 +161,9 @@ label{font-size:13px; color:var(--muted); display:block; margin:10px 0 4px;}
 /* 模板 */
 .tpl-item{border-bottom:1px solid var(--line); padding:10px 0;}
 .tpl-item:last-child{border-bottom:none;}
+.tpl-item-head{display:flex; align-items:flex-start; justify-content:space-between; gap:8px;}
+.tpl-item-head .hint{flex:1;}
+.tpl-item-head .btn{margin-top:0; flex:none;}
 .tpl-en{font-size:14px; line-height:1.7; color:var(--ink); word-break:break-word;}
 .tpl-zh{font-size:12.5px; line-height:1.6; color:var(--muted); margin-top:6px;}
 
@@ -201,13 +204,14 @@ label{font-size:13px; color:var(--muted); display:block; margin:10px 0 4px;}
 'use strict';
 /* ============ 数据与存储 ============ */
 const BUILTIN = (typeof BIG_CARDS!=='undefined'?BIG_CARDS:[]).concat(typeof SMALL_CARDS!=='undefined'?SMALL_CARDS:[]);
-const K_CARDS='cc_cards_custom_v1', K_PROG='cc_progress_v1', K_SET='cc_settings_v1', K_OVR='cc_overrides_v1', K_HID='cc_hidden_v1', K_FAV='cc_fav_v1', K_THEME='cc_theme_v1';
+const K_CARDS='cc_cards_custom_v1', K_PROG='cc_progress_v1', K_SET='cc_settings_v1', K_OVR='cc_overrides_v1', K_HID='cc_hidden_v1', K_FAV='cc_fav_v1', K_THEME='cc_theme_v1', K_TPL='cc_tpl_overrides_v1';
 
 let customCards = load(K_CARDS, []);
 let overrides = load(K_OVR, {});
 let hidden = load(K_HID, []);
 let favorites = load(K_FAV, []);
 let progress = load(K_PROG, {});
+let tplOverrides = load(K_TPL, {});
 let settings = Object.assign({sprint:true, startDate:todayStr(), sprintDays:10, realStartDate:null}, load(K_SET, {}));
 
 /* ---------- 主题 ---------- */
@@ -719,31 +723,113 @@ function renderStats(){
 
 /* ---------- 模板 ---------- */
 let tplVer = 'full';
+// 应用覆盖层：用户改过的模板内容优先生效
+function tplData(){
+  const base = window.DA_TEMPLATES || [];
+  return base.map(t => {
+    const ov = tplOverrides[t.id];
+    if(!ov) return t;
+    return Object.assign({}, t, {
+      name: ov.name || t.name,
+      desc: ov.desc || t.desc,
+      blocks: ov.blocks ? ov.blocks : t.blocks
+    });
+  });
+}
 function renderTemplate(){
   const m=$('#main');
-  const tpl=(window.DA_TEMPLATES||[]).find(t=>t.id===tplVer) || (window.DA_TEMPLATES||[])[0];
+  const tpls = tplData();
+  const tpl = tpls.find(t=>t.id===tplVer) || tpls[0];
   if(!tpl){ m.innerHTML='<div class="empty">暂无模板数据</div>'; return; }
-  const tabs=(window.DA_TEMPLATES||[]).map(t=>
+  const tabs=tpls.map(t=>
     `<button class="pill ${t.id===tplVer?'on':''}" onclick="pickTpl('${t.id}')">${esc(t.name)}</button>`
   ).join('');
-  const blocks=tpl.blocks.map(b=>{
-    const items=b.items.map(it=>`
+  const blocks=tpl.blocks.map((b, bi)=>{
+    const items=b.items.map((it, ii)=>`
       <div class="tpl-item">
-        ${it.label?`<div class="hint" style="margin-bottom:4px">${esc(it.label)}</div>`:''}
+        <div class="tpl-item-head">
+          ${it.label?`<div class="hint" style="margin-bottom:4px">${esc(it.label)}</div>`:''}
+          <button class="btn gray sm" onclick="editTplItem('${tpl.id}',${bi},${ii})">✏️ 改</button>
+        </div>
         <div class="tpl-en">${wrapWords(it.en)}</div>
         <div class="tpl-zh">${esc(it.zh)}</div>
       </div>`).join('');
     return `<div class="card"><div class="section-title" style="margin-top:0">${esc(b.h)}</div>${items}</div>`;
   }).join('');
+  const hasOv = !!tplOverrides[tpl.id];
   m.innerHTML = `
     <div class="card" style="padding:10px 12px;">
       <div class="hint" style="margin-bottom:8px">大作文万能模板 · 三个版本，点下方按钮切换：</div>
       <div class="row" style="gap:8px;flex-wrap:wrap;">${tabs}</div>
       <div class="hint mt8">${esc(tpl.desc)}</div>
+      <div class="row mt8" style="gap:8px;flex-wrap:wrap;">
+        <button class="btn gray sm" onclick="editTplMeta('${tpl.id}')">✏️ 改标题说明</button>
+        ${hasOv?`<button class="btn line sm" onclick="resetTpl('${tpl.id}')">↩️ 恢复官方默认</button>`:''}
+      </div>
     </div>
     ${blocks}`;
 }
 function pickTpl(id){ tplVer=id; renderTemplate(); }
+
+// 编辑模板条目（en / zh / label）
+function editTplItem(tid, bi, ii){
+  const t = tplData().find(x=>x.id===tid); if(!t) return;
+  const b = t.blocks[bi]; const it = b.items[ii];
+  openModal(`
+    <h2 style="margin:0 0 12px">编辑模板句子</h2>
+    <label>标签（可选，如 图画 / 图表）</label>
+    <input id="t_label" value="${esc(it.label||'')}">
+    <label>英文</label>
+    <textarea id="t_en">${esc(it.en)}</textarea>
+    <label>中文</label>
+    <textarea id="t_zh">${esc(it.zh)}</textarea>
+    <div class="row mt16">
+      <button class="btn ghost grow" onclick="closeModal()">取消</button>
+      <button class="btn grow" onclick="saveTplItem('${tid}',${bi},${ii})">保存</button>
+    </div>`);
+}
+function saveTplItem(tid, bi, ii){
+  const label=$('#t_label').value.trim(), en=$('#t_en').value.trim(), zh=$('#t_zh').value.trim();
+  if(!en && !zh){ toast('内容不能全空'); return; }
+  if(!tplOverrides[tid]) tplOverrides[tid] = cloneTpl(tid);
+  const b = tplOverrides[tid].blocks[bi];
+  if(!b) return;
+  b.items[ii] = { label: label||'', en, zh };
+  save(K_TPL, tplOverrides);
+  closeModal(); renderTemplate(); toast('已保存');
+}
+// 编辑模板标题/说明
+function editTplMeta(tid){
+  const t = tplData().find(x=>x.id===tid); if(!t) return;
+  openModal(`
+    <h2 style="margin:0 0 12px">编辑标题与说明</h2>
+    <label>版本名称</label>
+    <input id="t_name" value="${esc(t.name)}">
+    <label>说明文字</label>
+    <textarea id="t_desc">${esc(t.desc)}</textarea>
+    <div class="row mt16">
+      <button class="btn ghost grow" onclick="closeModal()">取消</button>
+      <button class="btn grow" onclick="saveTplMeta('${tid}')">保存</button>
+    </div>`);
+}
+function saveTplMeta(tid){
+  const name=$('#t_name').value.trim(), desc=$('#t_desc').value.trim();
+  if(!tplOverrides[tid]) tplOverrides[tid] = cloneTpl(tid);
+  tplOverrides[tid].name = name;
+  tplOverrides[tid].desc = desc;
+  save(K_TPL, tplOverrides);
+  closeModal(); renderTemplate(); toast('已保存');
+}
+// 恢复官方默认
+function resetTpl(tid){
+  delete tplOverrides[tid]; save(K_TPL, tplOverrides);
+  closeModal(); renderTemplate(); toast('已恢复官方默认');
+}
+// 深拷贝一个模板，作为覆盖层起点
+function cloneTpl(tid){
+  const t = (window.DA_TEMPLATES||[]).find(x=>x.id===tid);
+  return t ? JSON.parse(JSON.stringify(t)) : {id:tid, name:'', desc:'', blocks:[]};
+}
 
 /* ---------- 设置 ---------- */
 function renderSettings(){
@@ -806,7 +892,7 @@ function doReset(){ progress={}; save(K_PROG,progress); closeModal(); toast('已
 
 /* ---------- 导入导出 ---------- */
 function doExport(){
-  const data={app:'作文语料背卡', ver:1, exportedAt:new Date().toISOString(), settings, progress, customCards, overrides, hidden, favorites};
+  const data={app:'作文语料背卡', ver:1, exportedAt:new Date().toISOString(), settings, progress, customCards, overrides, hidden, favorites, tplOverrides};
   const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});
   const a=document.createElement('a'); a.href=URL.createObjectURL(blob);
   a.download='作文语料背卡备份-'+todayStr()+'.json'; a.click();
@@ -824,7 +910,8 @@ function doImport(input){
     if(d.overrides) overrides=d.overrides;
     if(d.hidden) hidden=d.hidden;
     if(d.favorites) favorites=d.favorites;
-    save(K_SET,settings); save(K_PROG,progress); save(K_CARDS,customCards); save(K_OVR,overrides); save(K_HID,hidden); save(K_FAV,favorites);
+    if(d.tplOverrides) tplOverrides=d.tplOverrides;
+    save(K_SET,settings); save(K_PROG,progress); save(K_CARDS,customCards); save(K_OVR,overrides); save(K_HID,hidden); save(K_FAV,favorites); save(K_TPL,tplOverrides);
     toast('导入成功'); render();
   }catch(e){ toast('导入失败：'+e.message); } };
   r.readAsText(f); input.value='';
@@ -859,6 +946,7 @@ window.markMastered=markMastered; window.prevCard=prevCard; window.toggleRandom=
 window.pickCat=pickCat; window.pickSub=pickSub;
 window.setFilter=setFilter; window.setSub=setSub; window.openCardForm=openCardForm; window.editCard=editCard;
 window.pickTpl=pickTpl;
+window.editTplItem=editTplItem; window.saveTplItem=saveTplItem; window.editTplMeta=editTplMeta; window.saveTplMeta=saveTplMeta; window.resetTpl=resetTpl;
 window.toggleFav=toggleFav; window.toggleFavOnly=toggleFavOnly;
 window.toggleLibEn=toggleLibEn; window.showLibEn=showLibEn;
 window.delCard=delCard; window.confirmDel=confirmDel; window.saveCard=saveCard;

@@ -32,7 +32,6 @@ self.addEventListener('fetch', (e) => {
   const url = new URL(e.request.url);
   if (url.origin !== self.location.origin) return;
 
-  // HTML：网络优先，拿不到才回退缓存（保证刷新即见更新）
   if (e.request.mode === 'navigate' || url.pathname.endsWith('/') || url.pathname.endsWith('index.html')) {
     e.respondWith(
       fetch(e.request).then((res) => {
@@ -46,7 +45,6 @@ self.addEventListener('fetch', (e) => {
     return;
   }
 
-  // 静态资源：缓存优先
   e.respondWith(
     caches.match(e.request).then((hit) => {
       if (hit) return hit;

@@ -279,14 +279,21 @@ function intervalMs(rating){
 }
 // 优先级：模板句架 > 词块/故事线 > 短语（冲刺时先背骨架）
 function catWeight(cat){
-  if(cat.startsWith('小作文·格式')) return 0;
-  if(cat.startsWith('小作文·首段')) return 1;
-  if(cat.startsWith('小作文·尾段')) return 2;
-  if(cat.startsWith('小作文·套路')) return 3;
-  if(cat.startsWith('小作文·目的词块')) return 4;
-  if(cat.startsWith('小作文·故事线')) return 5;
-  if(cat.startsWith('小作文·告示')||cat.startsWith('小作文·投诉')||cat.startsWith('小作文·申请')||cat.startsWith('小作文·辞职')||cat.startsWith('小作文·会议纪要')) return 6;
-  return 7; // 大作文短语
+  if(cat.startsWith('小作文·会议纪要')) return 0;
+  if(cat.startsWith('小作文·告示')) return 1;
+  if(cat.startsWith('小作文·投诉')) return 2;
+  if(cat.startsWith('小作文·申请')) return 3;
+  if(cat.startsWith('小作文·辞职')) return 4;
+  if(cat.startsWith('小作文·格式')) return 5;
+  if(cat.startsWith('小作文·首段')) return 6;
+  if(cat.startsWith('小作文·尾段')) return 7;
+  if(cat.startsWith('小作文·套路一')) return 8;
+  if(cat.startsWith('小作文·套路二')) return 9;
+  if(cat.startsWith('小作文·套路三')) return 10;
+  if(cat.startsWith('小作文·套路四')) return 11;
+  if(cat.startsWith('小作文·目的词块')) return 12;
+  if(cat.startsWith('小作文·故事线')) return 13;
+  return 14; // 大作文短语
 }
 
 /* ============ 今日队列 ============ */
@@ -444,7 +451,7 @@ function renderStudyStats(){
     <div class="card">
       <div class="row">
         <div class="grow">
-          <div class="hint">📅 ${phaseTxt} · 版本 0.10</div>
+          <div class="hint">📅 ${phaseTxt} · 版本 0.11</div>
           <div class="row mt4" style="font-size:13px;">
             <span class="badge">今天该背 ${quota} 张</span>
             <span class="badge">已背 ${todayDone} 张</span>

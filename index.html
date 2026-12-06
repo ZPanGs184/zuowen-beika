@@ -369,14 +369,12 @@ function renderLibrary(){
   const list=$('#libList');
   if(!filtered.length) list.innerHTML='<div class="empty"><div class="big">🔍</div><div>没有匹配的卡片</div></div>';
   else list.innerHTML = filtered.slice(0,300).map(c=>{
-    const p=progress[c.id]; const st = p?['','忘记','模糊','记住','熟练'][p.status]:'未学';
     const isB=isBuiltin(c.id);
     const enMasked = libHideEn && !libShown.has(c.id);
     return `<div class="lib-item">
       <div class="lib-top">
         <span class="tag">${esc(c.c||'')}</span>
         <span class="tag sub">${esc(c.s||'')}</span>
-        <span class="badge">${st}</span>
         ${isB?'<span class="badge">内置</span>':''}
         <span class="grow"></span>
         <button class="btn gray sm" style="${favorites.includes(c.id)?'color:#f9ab00;font-weight:700;':''}" onclick="toggleFav('${c.id}')" title="收藏">${favorites.includes(c.id)?'★':'☆'}</button>
@@ -652,7 +650,7 @@ function renderSettings(){
       <div class="hint">卡片：共 ${allCards().length} 张（内置 ${BUILTIN.length} + 自定义 ${customCards.length}，隐藏 ${hidden.length}）<br>
       万能句：${(window.SENT_DATA||[]).reduce((s,b)=>s+b.groups.reduce((x,g)=>x+g.items.length,0),0)} 句 ＋ 考前20句<br>
       语料来源：南萧大小作文一页纸（免费开源）<br>
-      <span style="color:var(--muted)">版本 0.13</span></div>
+      <span style="color:var(--muted)">版本 0.14</span></div>
     </div>`;
 }
 /* ---------- 导入导出 ---------- */

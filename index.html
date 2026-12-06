@@ -162,7 +162,7 @@ label{font-size:13px; color:var(--muted); display:block; margin:10px 0 4px;}
 .sent-block-title{font-size:16px; font-weight:700; margin:16px 2px 8px; color:var(--brand);}
 .sent-item{border-bottom:1px solid var(--line); padding:10px 0;}
 .sent-item:last-child{border-bottom:none;}
-.sent-en{font-size:14.5px; line-height:1.7; color:var(--en-ink); word-break:break-word;}
+.sent-en{font-size:14.5px; line-height:1.7; color:var(--en-ink); word-break:break-word; background:var(--en-bg); border:1px solid var(--line); border-left:3px solid var(--brand); padding:10px 12px; border-radius:8px;}
 .sent-pre{font-size:13.5px; line-height:1.7; color:var(--en-ink); background:var(--en-bg); border-left:3px solid var(--brand); padding:10px 12px; border-radius:8px; white-space:pre-wrap; word-break:break-word; margin:0;}
 .sent-zh{font-size:13px; line-height:1.6; color:var(--ink); margin-top:6px;}
 .sent-meta{margin-top:6px; display:flex; flex-wrap:wrap; gap:6px; align-items:center;}
@@ -673,7 +673,7 @@ function renderSettings(){
       <div class="hint">卡片：共 ${allCards().length} 张（内置 ${BUILTIN.length} + 自定义 ${customCards.length}，隐藏 ${hidden.length}）<br>
       万能句：${(window.SENT_DATA||[]).reduce((s,b)=>s+b.groups.reduce((x,g)=>x+g.items.length,0),0)} 句 ＋ 考前20句<br>
       语料来源：南萧大小作文一页纸（免费开源）<br>
-      <span style="color:var(--muted)">版本 0.20</span></div>
+      <span style="color:var(--muted)">版本 0.21</span></div>
     </div>`;
 }
 /* ---------- 导入导出 ---------- */

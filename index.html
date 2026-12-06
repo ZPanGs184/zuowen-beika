@@ -9,20 +9,20 @@
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <style>
 :root{
-  /* 中式莫兰迪 · 白底低噪音（莲子白底 + 雾蓝宵蓝点缀 + 浅杏黄提亮） */
-  --bg:#f6f4f0; --card:#ffffff; --ink:#333d4a; --muted:#8a94a3;
-  --brand:#5c7a99; --brand2:#3e5c76; --line:#e9e6df;
-  --good:#5b8f6b; --warn:#b8893a; --bad:#c0563f;
-  --chip:#f0eeea;        /* 浅色块背景：ghost按钮/徽章/开关 */
-  --en-ink:#3e5c76;      /* 英文强调色（宵蓝） */
-  --en-bg:#f2f5f8;       /* 英文强调背景（雾蓝极浅） */
-  --tag-bg:#e6ecf2;      /* 标签背景（雾蓝浅） */
-  --tag-warn-bg:#f3e9d9; --tag-warn-ink:#8a6a20;
-  --wt:#e3e8ee;          /* 点词高亮 */
-  --input-bg:#ffffff;    /* 输入框背景 */
-  --modal-bg:#ffffff;
-  --shadow:rgba(50,60,75,.05);
-  --toast-bg:rgba(45,55,70,.9);
+  /* 中式莫兰迪四色搭配（K-means 从原图抠出的真实色值） */
+  --bg:#efece2; --card:#f7f4ec; --ink:#3d659a; --muted:#6f839a;
+  --brand:#3d659a; --brand2:#2f517c; --line:#e2ded1;
+  --good:#4e8a5f; --warn:#b98b3c; --bad:#bd6048;
+  --chip:#f0ecdf;        /* 浅色块背景：ghost按钮/徽章/开关（莲子白） */
+  --en-ink:#3d659a;      /* 英文强调色（宵蓝） */
+  --en-bg:#eef1f4;       /* 英文强调背景（雾蓝极浅） */
+  --tag-bg:#dbe4ee;      /* 标签背景（雾蓝浅） */
+  --tag-warn-bg:#f2e7cf; --tag-warn-ink:#8a6a20;
+  --wt:#dbe4ee;          /* 点词高亮（雾蓝浅） */
+  --input-bg:#f7f4ec;    /* 输入框背景 */
+  --modal-bg:#f7f4ec;
+  --shadow:rgba(61,101,154,.08);
+  --toast-bg:rgba(47,81,124,.92);
   --on-brand:#fff;   /* 品牌色块上的文字 */
 }
 :root[data-theme="blue"]{
@@ -673,7 +673,7 @@ function renderSettings(){
       <div class="hint">卡片：共 ${allCards().length} 张（内置 ${BUILTIN.length} + 自定义 ${customCards.length}，隐藏 ${hidden.length}）<br>
       万能句：${(window.SENT_DATA||[]).reduce((s,b)=>s+b.groups.reduce((x,g)=>x+g.items.length,0),0)} 句 ＋ 考前20句<br>
       语料来源：南萧大小作文一页纸（免费开源）<br>
-      <span style="color:var(--muted)">版本 0.19</span></div>
+      <span style="color:var(--muted)">版本 0.20</span></div>
     </div>`;
 }
 /* ---------- 导入导出 ---------- */

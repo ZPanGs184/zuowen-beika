@@ -1,4 +1,4 @@
-const CACHE = 'cc-v0.19';
+const CACHE = 'cc-v0.20';
 const ASSETS = [
   './',
   './index.html',

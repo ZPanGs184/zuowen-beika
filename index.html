@@ -177,7 +177,7 @@ label{font-size:13px; color:var(--muted); display:block; margin:10px 0 4px;}
 .tpl-item-head{display:flex; align-items:flex-start; justify-content:space-between; gap:8px;}
 .tpl-item-head .hint{flex:1;}
 .tpl-item-head .btn{margin-top:0; flex:none;}
-.tpl-en{font-size:14px; line-height:1.7; color:var(--ink); word-break:break-word;}
+.tpl-en{font-size:14px; line-height:1.7; color:var(--en-ink); word-break:break-word; background:var(--en-bg); border:1px solid var(--line); border-left:3px solid var(--brand); padding:10px 12px; border-radius:8px;}
 .tpl-zh{font-size:12.5px; line-height:1.6; color:var(--muted); margin-top:6px;}
 
 </style>
@@ -673,7 +673,7 @@ function renderSettings(){
       <div class="hint">卡片：共 ${allCards().length} 张（内置 ${BUILTIN.length} + 自定义 ${customCards.length}，隐藏 ${hidden.length}）<br>
       万能句：${(window.SENT_DATA||[]).reduce((s,b)=>s+b.groups.reduce((x,g)=>x+g.items.length,0),0)} 句 ＋ 考前20句<br>
       语料来源：南萧大小作文一页纸（免费开源）<br>
-      <span style="color:var(--muted)">版本 0.21</span></div>
+      <span style="color:var(--muted)">版本 0.22</span></div>
     </div>`;
 }
 /* ---------- 导入导出 ---------- */

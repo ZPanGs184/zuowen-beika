@@ -451,7 +451,7 @@ function renderStudyStats(){
     <div class="card">
       <div class="row">
         <div class="grow">
-          <div class="hint">📅 ${phaseTxt} · 版本 0.11</div>
+          <div class="hint">📅 ${phaseTxt} · 版本 0.12</div>
           <div class="row mt4" style="font-size:13px;">
             <span class="badge">今天该背 ${quota} 张</span>
             <span class="badge">已背 ${todayDone} 张</span>
@@ -575,7 +575,7 @@ let libFilter='all', libSearch=''; let libFav=false; let libHideEn=false; let li
 function renderLibrary(){
   const m=$('#main');
   const cats=[...new Set(allCards().map(c=>c.c))].sort((a,b)=>catWeight(a)-catWeight(b));
-  const subs=[...new Set(allCards().filter(c=>libFilter==='all'||c.c===libFilter).map(c=>c.s).filter(Boolean))].sort();
+  const subs=[...new Set(allCards().filter(c=>c.c===libFilter).map(c=>c.s).filter(Boolean))].sort();
   const filtered=allCards().filter(c=>{
     if(libFilter!=='all' && c.c!==libFilter) return false;
     if(libSub!=='all' && c.s!==libSub) return false;
@@ -600,10 +600,12 @@ function renderLibrary(){
   cp.innerHTML = `<span class="pill ${libFilter==='all'?'on':''}" onclick="setFilter('all')">全部</span>` +
     cats.map(c=>`<span class="pill ${libFilter===c?'on':''}" onclick="setFilter(&quot;${esc(c)}&quot;)">${esc(c.replace(/^大作文·|^小作文·/,''))}</span>`).join('');
   const sp=$('#subPills');
-  sp.innerHTML = subs.length
-    ? `<span class="pill ${libSub==='all'?'on':''}" onclick="setSub('all')">全部子栏</span>` +
-      subs.map(s=>`<span class="pill ${libSub===s?'on':''}" onclick="setSub(&quot;${esc(s)}&quot;)">${esc(s)}</span>`).join('')
-    : '<span class="hint">↑ 先选一个分类，再按子栏（黄色小标题）细分</span>';
+  sp.innerHTML = libFilter==='all'
+    ? ''
+    : (subs.length
+      ? `<span class="pill ${libSub==='all'?'on':''}" onclick="setSub('all')">全部子栏</span>` +
+        subs.map(s=>`<span class="pill ${libSub===s?'on':''}" onclick="setSub(&quot;${esc(s)}&quot;)">${esc(s)}</span>`).join('')
+      : '<span class="hint">↑ 先选一个分类，再按子栏（黄色小标题）细分</span>');
   const list=$('#libList');
   if(!filtered.length) list.innerHTML='<div class="empty"><div class="big">🔍</div><div>没有匹配的卡片</div></div>';
   else list.innerHTML = filtered.slice(0,300).map(c=>{

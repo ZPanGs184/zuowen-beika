@@ -9,51 +9,51 @@
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <style>
 :root{
-  /* 日间柔和护眼（暖米 + 低饱和鼠尾草绿，对比适中不刺眼） */
-  --bg:#f5f1e8; --card:#fbf9f1; --ink:#423e36; --muted:#8c8576;
-  --brand:#7a9170; --brand2:#5f7557; --line:#e7e2d6;
-  --good:#6b8f6b; --warn:#b8903a; --bad:#b46a58;
-  --chip:#ece8dc;        /* 浅色块背景：ghost按钮/徽章/开关 */
-  --en-ink:#55684f;      /* 英文强调色（柔墨绿） */
-  --en-bg:#edf1e6;       /* 英文强调背景 */
-  --tag-bg:#e0e7d9;      /* 标签背景 */
-  --tag-warn-bg:#f1e9d2; --tag-warn-ink:#9a743c;
-  --wt:#dde4d5;          /* 点词高亮 */
-  --input-bg:#fbf9f1;    /* 输入框背景 */
-  --modal-bg:#fbf9f1;
-  --shadow:rgba(70,66,55,.06);
-  --toast-bg:rgba(55,50,42,.9);
+  /* 日间护眼（经典豆沙绿，明亮柔和，文字对比清晰） */
+  --bg:#d7ecd8; --card:#eaf6ea; --ink:#2b3a2b; --muted:#66765f;
+  --brand:#4a8a52; --brand2:#3a7043; --line:#c2dcc4;
+  --good:#4a8a52; --warn:#b8860b; --bad:#c0563f;
+  --chip:#dcebd8;        /* 浅色块背景：ghost按钮/徽章/开关 */
+  --en-ink:#3a6a45;      /* 英文强调色（清晰护眼绿） */
+  --en-bg:#e3f2e3;       /* 英文强调背景 */
+  --tag-bg:#d0e6d2;      /* 标签背景 */
+  --tag-warn-bg:#f0e6c8; --tag-warn-ink:#8a6a20;
+  --wt:#cfe5d0;          /* 点词高亮 */
+  --input-bg:#eef6ee;    /* 输入框背景 */
+  --modal-bg:#eaf6ea;
+  --shadow:rgba(50,70,50,.08);
+  --toast-bg:rgba(40,55,40,.9);
   --on-brand:#fff;   /* 品牌色块上的文字 */
 }
 :root[data-theme="blue"]{
-  /* 柔和雾蓝（原版蓝白的低饱和护眼版） */
-  --bg:#f2f4f8; --card:#fbfcfe; --ink:#2c3440; --muted:#7b8494;
-  --brand:#5b7fae; --brand2:#45688f; --line:#e3e8f0;
-  --good:#5b8f6b; --warn:#c9902e; --bad:#c45f52;
-  --chip:#e9eef5;
-  --en-ink:#3f5e86; --en-bg:#eef3f9;
-  --tag-bg:#e2ebf5; --tag-warn-bg:#f7eed6; --tag-warn-ink:#9a743c;
-  --wt:#e2ebf5;
-  --input-bg:#fbfcfe;
-  --modal-bg:#fbfcfe;
-  --shadow:rgba(0,0,0,.05);
-  --toast-bg:rgba(40,48,60,.9);
+  /* 蓝色系（明亮蓝白，文字对比清晰） */
+  --bg:#eef2f7; --card:#ffffff; --ink:#1f2733; --muted:#6b7482;
+  --brand:#2f6fd8; --brand2:#1f5bb8; --line:#dde4ee;
+  --good:#2f8a4c; --warn:#c78a1e; --bad:#c94f3d;
+  --chip:#e8edf5;
+  --en-ink:#2a5aa8; --en-bg:#eef4fb;
+  --tag-bg:#dbe7f5; --tag-warn-bg:#f7eed6; --tag-warn-ink:#8a6a20;
+  --wt:#dbe7f5;
+  --input-bg:#ffffff;
+  --modal-bg:#ffffff;
+  --shadow:rgba(20,40,70,.06);
+  --toast-bg:rgba(30,40,60,.9);
   --on-brand:#fff;
 }
 :root[data-theme="dark"]{
-  /* 夜间柔和护眼（暖棕灰底 + 米白字，低蓝光，避免纯黑纯白高对比） */
-  --bg:#24211c; --card:#2d2a24; --ink:#ddd7c8; --muted:#9a9384;
-  --brand:#a8b895; --brand2:#8ba07a; --line:#403c33;
-  --good:#9cc59c; --warn:#d3ab5e; --bad:#cf8a72;
-  --chip:#37342d;
-  --en-ink:#c3d0b6; --en-bg:#2f2d26;
-  --tag-bg:#353a2f; --tag-warn-bg:#3e3829; --tag-warn-ink:#d9b066;
-  --wt:#3c4132;
-  --input-bg:#282520;
-  --modal-bg:#2d2a24;
-  --shadow:rgba(0,0,0,.35);
-  --toast-bg:rgba(0,0,0,.78);
-  --on-brand:#1c1f18;   /* 夜间品牌色变浅，字用深色 */
+  /* 夜间护眼（深灰绿底 + 高对比暖白字，低蓝光且看得清） */
+  --bg:#1c2019; --card:#282d24; --ink:#e8e4d8; --muted:#a8a395;
+  --brand:#8fc090; --brand2:#77a878; --line:#3c4335;
+  --good:#8fc090; --warn:#d8b060; --bad:#d78a70;
+  --chip:#333a2e;
+  --en-ink:#c6d8be; --en-bg:#2a3126;
+  --tag-bg:#35402f; --tag-warn-bg:#423a26; --tag-warn-ink:#e0b86a;
+  --wt:#3a4633;
+  --input-bg:#232a20;
+  --modal-bg:#282d24;
+  --shadow:rgba(0,0,0,.4);
+  --toast-bg:rgba(0,0,0,.8);
+  --on-brand:#142018;   /* 夜间品牌色变浅，字用深色 */
 }
 *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
 html,body{margin:0; padding:0; height:100%;}
@@ -673,7 +673,7 @@ function renderSettings(){
       <div class="hint">卡片：共 ${allCards().length} 张（内置 ${BUILTIN.length} + 自定义 ${customCards.length}，隐藏 ${hidden.length}）<br>
       万能句：${(window.SENT_DATA||[]).reduce((s,b)=>s+b.groups.reduce((x,g)=>x+g.items.length,0),0)} 句 ＋ 考前20句<br>
       语料来源：南萧大小作文一页纸（免费开源）<br>
-      <span style="color:var(--muted)">版本 0.16</span></div>
+      <span style="color:var(--muted)">版本 0.17</span></div>
     </div>`;
 }
 /* ---------- 导入导出 ---------- */

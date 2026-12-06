@@ -169,6 +169,8 @@ label{font-size:13px; color:var(--muted); display:block; margin:10px 0 4px;}
 .sent-note{font-size:12px; color:var(--muted);}
 .sent-tag{font-size:12px; padding:1px 8px; border-radius:12px; background:var(--tag-warn-bg); color:var(--tag-warn-ink); font-weight:600;}
 .sent-key{font-size:12px; padding:1px 8px; border-radius:12px; background:var(--brand); color:var(--on-brand); font-weight:600;}
+.pill.sub{font-size:11px; padding:2px 9px; background:var(--en-bg); border-color:var(--line);}
+.pill.sub.on{background:var(--brand2); border-color:var(--brand2); color:var(--on-brand);}
 /* 模板 */
 .tpl-item{border-bottom:1px solid var(--line); padding:10px 0;}
 .tpl-item:last-child{border-bottom:none;}
@@ -459,14 +461,29 @@ function confirmDel(id){
 }
 
 /* ---------- 万能句 ---------- */
-let sentCat='all';   // 当前选中的大类索引，'all' 表示全部
+let sentCat='all';   // 大类：'all' | '0' | '1' | '2' | 'top20'
+let sentSub='all';   // 小类：'all' | group索引字符串
 function renderSentence(){
   const m=$('#main');
   const blocks = window.SENT_DATA || [];
   const top20 = window.SENT_TOP20 || [];
-  // 大类 tab：全部 + 每个大块
-  const tabs = `<span class="pill ${sentCat==='all'?'on':''}" onclick="setSentCat('all')">全部</span>` +
-    blocks.map((b,i)=>`<span class="pill ${sentCat===String(i)?'on':''}" onclick="setSentCat('${i}')">${esc(b.name.replace(/^[一二三四五六]+\s*[、.·]\s*/,''))}</span>`).join('');
+  const catLabel = (b)=>b.name.replace(/^[一二三四五六]+\s*[、.·]\s*/,'');
+  const groupLabel = (g)=>g.name.replace(/^[\d.｜|·\s]+/,'');
+  // 顶行大类胶囊
+  const topTabs = `<span class="pill ${sentCat==='all'?'on':''}" onclick="setSentCat('all')">全部</span>` +
+    blocks.map((b,i)=>`<span class="pill ${sentCat===String(i)?'on':''}" onclick="setSentCat('${i}')">${esc(catLabel(b))}</span>`).join('') +
+    `<span class="pill ${sentCat==='top20'?'on':''}" onclick="setSentCat('top20')">考前20句</span>`;
+  // 二级小类胶囊（仅当选中某个含多小类的大类）
+  let subTabs = '';
+  if(sentCat!=='all' && sentCat!=='top20'){
+    const b = blocks[Number(sentCat)];
+    if(b && b.groups.length>1){
+      subTabs = `<div class="row mt8" style="gap:6px;flex-wrap:wrap;padding-left:2px;">` +
+        `<span class="pill sub ${sentSub==='all'?'on':''}" onclick="setSentSub('all')">全部小类</span>` +
+        b.groups.map((g,i)=>`<span class="pill sub ${sentSub===String(i)?'on':''}" onclick="setSentSub('${i}')">${esc(groupLabel(g))}</span>`).join('') +
+        `</div>`;
+    }
+  }
   // 渲染单个 group
   const renderGroup = (g) => {
     const items = g.items.map(it=>{
@@ -486,29 +503,35 @@ function renderSentence(){
     }).join('');
     return `<div class="card"><div class="section-title" style="margin-top:0">${esc(g.name)}${g.desc?`<span class="hint" style="font-weight:400;margin-left:6px">· ${esc(g.desc)}</span>`:''}</div>${items}</div>`;
   };
-  // 按选中大类拼内容
-  let body;
+  // 考前20句卡片
+  const top20Html = `
+    <div class="sent-block-title">六、考前 20 句<span class="hint"> · 最后冲刺过一遍</span></div>
+    <div class="card" style="border:1px solid var(--brand);">
+      ${top20.map(t=>`<div class="sent-item"><div class="sent-en">${wrapWords(t.en)}</div><div class="sent-zh">${esc(t.zh)}</div></div>`).join('')}
+    </div>`;
+  // 按选中大类/小类拼内容
+  let body = '';
   if(sentCat==='all'){
-    body = blocks.map(b=>`<div class="sent-block-title">${esc(b.name)}${b.desc?`<span class="hint"> · ${esc(b.desc)}</span>`:''}</div>` + b.groups.map(renderGroup).join('')).join('');
+    body = blocks.map(b=>`<div class="sent-block-title">${esc(b.name)}${b.desc?`<span class="hint"> · ${esc(b.desc)}</span>`:''}</div>` + b.groups.map(renderGroup).join('')).join('') + top20Html;
+  }else if(sentCat==='top20'){
+    body = top20Html;
   }else{
     const b = blocks[Number(sentCat)];
-    body = b ? b.groups.map(renderGroup).join('') : '';
+    if(b){
+      const gs = sentSub==='all' ? b.groups : [b.groups[Number(sentSub)]];
+      body = `<div class="sent-block-title">${esc(b.name)}${b.desc?`<span class="hint"> · ${esc(b.desc)}</span>`:''}</div>` + gs.map(renderGroup).join('');
+    }
   }
-  // 考前20句
-  const top20Html = `
-    <div class="card" style="border:1px solid var(--brand);">
-      <div class="section-title" style="margin-top:0">六、考前 20 句 ${top20.length?'（最后冲刺过一遍）':''}</div>
-      ${top20.map((t,i)=>`<div class="sent-item"><div class="sent-en">${wrapWords(t.en)}</div><div class="sent-zh">${esc(t.zh)}</div></div>`).join('')}
-    </div>`;
   m.innerHTML = `
     <div class="card" style="padding:10px 12px;">
-      <div class="hint" style="margin-bottom:8px">📝 小作文万能句 · 按「两块」分类，点下方切大类：</div>
-      <div class="row" style="gap:8px;flex-wrap:wrap;">${tabs}</div>
+      <div class="hint" style="margin-bottom:8px">📝 小作文万能句 · 大类 → 小类两级分类，点选查看：</div>
+      <div class="row" style="gap:8px;flex-wrap:wrap;">${topTabs}</div>
+      ${subTabs}
     </div>
-    ${body}
-    ${top20Html}`;
+    ${body}`;
 }
-function setSentCat(i){ sentCat=i; renderSentence(); }
+function setSentCat(i){ sentCat=i; sentSub='all'; renderSentence(); }
+function setSentSub(i){ sentSub=i; renderSentence(); }
 
 /* ---------- 模板 ---------- */
 let tplVer = 'full';
@@ -650,7 +673,7 @@ function renderSettings(){
       <div class="hint">卡片：共 ${allCards().length} 张（内置 ${BUILTIN.length} + 自定义 ${customCards.length}，隐藏 ${hidden.length}）<br>
       万能句：${(window.SENT_DATA||[]).reduce((s,b)=>s+b.groups.reduce((x,g)=>x+g.items.length,0),0)} 句 ＋ 考前20句<br>
       语料来源：南萧大小作文一页纸（免费开源）<br>
-      <span style="color:var(--muted)">版本 0.14</span></div>
+      <span style="color:var(--muted)">版本 0.15</span></div>
     </div>`;
 }
 /* ---------- 导入导出 ---------- */
@@ -712,7 +735,7 @@ window.toggleLibEn=toggleLibEn; window.showLibEn=showLibEn;
 window.delCard=delCard; window.confirmDel=confirmDel; window.saveCard=saveCard;
 window.closeModal=closeModal;
 window.toggleTheme=toggleTheme; window.themeIsDark=themeIsDark; window.currentTheme=currentTheme; window.applyTheme=applyTheme;
-window.setSentCat=setSentCat; window.doExport=doExport; window.doImport=doImport; window.installApp=installApp;
+window.setSentCat=setSentCat; window.setSentSub=setSentSub; window.doExport=doExport; window.doImport=doImport; window.installApp=installApp;
 
 /* ---------- PWA 安装到桌面 ---------- */
 let deferredPrompt=null;

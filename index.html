@@ -158,6 +158,17 @@ label{font-size:13px; color:var(--muted); display:block; margin:10px 0 4px;}
 #wordTip .wt-en{font-weight:700; color:var(--brand); margin-bottom:3px;}
 #wordTip .wt-zh{color:var(--ink);}
 #wordTip .wt-none{color:var(--muted);}
+/* 万能句 */
+.sent-block-title{font-size:16px; font-weight:700; margin:16px 2px 8px; color:var(--brand);}
+.sent-item{border-bottom:1px solid var(--line); padding:10px 0;}
+.sent-item:last-child{border-bottom:none;}
+.sent-en{font-size:14.5px; line-height:1.7; color:var(--en-ink); word-break:break-word;}
+.sent-pre{font-size:13.5px; line-height:1.7; color:var(--en-ink); background:var(--en-bg); border-left:3px solid var(--brand); padding:10px 12px; border-radius:8px; white-space:pre-wrap; word-break:break-word; margin:0;}
+.sent-zh{font-size:13px; line-height:1.6; color:var(--ink); margin-top:6px;}
+.sent-meta{margin-top:6px; display:flex; flex-wrap:wrap; gap:6px; align-items:center;}
+.sent-note{font-size:12px; color:var(--muted);}
+.sent-tag{font-size:12px; padding:1px 8px; border-radius:12px; background:var(--tag-warn-bg); color:var(--tag-warn-ink); font-weight:600;}
+.sent-key{font-size:12px; padding:1px 8px; border-radius:12px; background:var(--brand); color:var(--on-brand); font-weight:600;}
 /* 模板 */
 .tpl-item{border-bottom:1px solid var(--line); padding:10px 0;}
 .tpl-item:last-child{border-bottom:none;}
@@ -174,7 +185,7 @@ label{font-size:13px; color:var(--muted); display:block; margin:10px 0 4px;}
   <header>
     <div>
       <h1>作文语料背卡</h1>
-      <div class="sub" id="headerSub">考研英语大小作文</div>
+      <div class="sub" id="headerSub">考研英语 · 查句查询卡</div>
     </div>
     <div class="row" style="gap:6px;">
       <button class="btn ghost sm" id="btnImport">导入</button>
@@ -183,9 +194,8 @@ label{font-size:13px; color:var(--muted); display:block; margin:10px 0 4px;}
   </header>
   <main id="main"></main>
   <nav>
-    <button data-tab="study" class="on"><span class="ic">📖</span>背卡</button>
-    <button data-tab="library"><span class="ic">🗂️</span>卡片库</button>
-    <button data-tab="stats"><span class="ic">📊</span>统计</button>
+    <button data-tab="library" class="on"><span class="ic">🗂️</span>卡片库</button>
+    <button data-tab="sentence"><span class="ic">📝</span>万能句</button>
     <button data-tab="template"><span class="ic">📋</span>模板</button>
     <button data-tab="settings"><span class="ic">⚙️</span>设置</button>
   </nav>
@@ -200,6 +210,7 @@ label{font-size:13px; color:var(--muted); display:block; margin:10px 0 4px;}
 <script src="data-notes.js"></script>
 <script src="data-gloss.js"></script>
 <script src="data-template.js"></script>
+<script src="data-sentence.js"></script>
 <script>
 'use strict';
 /* ============ 数据与存储 ============ */
@@ -212,7 +223,7 @@ let hidden = load(K_HID, []);
 let favorites = load(K_FAV, []);
 let progress = load(K_PROG, {});
 let tplOverrides = load(K_TPL, {});
-let settings = Object.assign({sprint:true, startDate:todayStr(), sprintDays:10, realStartDate:null}, load(K_SET, {}));
+let settings = Object.assign({}, load(K_SET, {}));
 
 /* ---------- 主题 ---------- */
 function currentTheme(){ return document.documentElement.getAttribute('data-theme') || 'light'; }
@@ -235,20 +246,6 @@ function toggleTheme(){
   else applyTheme(window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
 })();
 
-// 记录「真正开始背」的那天：首次有学习记录时自动写入，且以最早的学习记录日期为准
-function ensureStartDate(){
-  if(settings.realStartDate) return;
-  // 从 progress 里找最早的学习日期
-  let earliest=null;
-  Object.values(progress).forEach(p=>{ if(p.lastDate && (!earliest || p.lastDate<earliest)) earliest=p.lastDate; });
-  settings.realStartDate = earliest || todayStr();
-  save(K_SET, settings);
-}
-function startDate(){
-  ensureStartDate();
-  return settings.realStartDate || settings.startDate;
-}
-
 function load(k, d){ try{ const v=localStorage.getItem(k); return v?JSON.parse(v):d; }catch(e){ return d; } }
 function save(k, v){ localStorage.setItem(k, JSON.stringify(v)); }
 
@@ -267,16 +264,7 @@ function todayStr(){ const d=new Date(); return d.getFullYear()+'-'+String(d.get
 function daysBetween(a,b){ const da=new Date(a+'T00:00:00'), db=new Date(b+'T00:00:00'); return Math.round((db-da)/86400000); }
 function uid(){ return 'u'+Date.now()+'_'+Math.floor(Math.random()*1000); }
 
-/* ============ 冲刺与间隔 ============ */
-function sprintDays(){ return Math.max(2, parseInt(settings.sprintDays)||10); }
-function dayIndex(){ return Math.max(0, daysBetween(startDate(), todayStr())); }
-function sprintPhase(){ return dayIndex() >= sprintDays() ? 'review' : 'learn'; }
-function intervalMs(rating){
-  if(rating===1) return settings.sprint ? 15*60*1000 : 60*60*1000; // 忘记
-  if(rating===2) return 1*24*3600*1000;                            // 模糊
-  if(rating===3) return (settings.sprint?1:3)*24*3600*1000;        // 记住
-  return (settings.sprint?3:7)*24*3600*1000;                       // 熟练
-}
+/* ============ 分类权重 ============ */
 // 优先级：模板句架 > 词块/故事线 > 短语（冲刺时先背骨架）
 function catWeight(cat){
   if(cat.startsWith('小作文·会议纪要')) return 0;
@@ -296,71 +284,8 @@ function catWeight(cat){
   return 14; // 大作文短语
 }
 
-/* ============ 今日队列 ============ */
-function dueIds(){
-  const now=Date.now();
-  return Object.keys(progress).filter(id=>progress[id].due && progress[id].due<=now);
-}
-function newPool(){
-  const learned=new Set(Object.keys(progress));
-  return allCards().filter(c=>!learned.has(c.id)).sort((a,b)=>catWeight(a.c)-catWeight(b.c));
-}
-function dailyNewQuota(){
-  const total=allCards().length;
-  if(!settings.sprint) return 99999;
-  const days = sprintDays();
-  const di = dayIndex();
-  // 已超过计划天数：进入复习，不再派新卡
-  if(di >= days) return 0;
-  // 每天应学张数（按天数均摊）
-  const perDay = Math.ceil(total / days);
-  // 到今天为止，累计应学 = 已过去的天数(含今天) × 每天配额
-  const elapsed = di + 1;
-  const shouldLearned = Math.min(total, elapsed * perDay);
-  // 已学张数
-  const learned = Object.keys(progress).length;
-  // 今日应补 = 累计应学 - 已学（含之前欠账）
-  const need = shouldLearned - learned;
-  return Math.max(0, need);
-}
-
-let queue=[]; let qi=0; let extraOpen=false; let enHidden=false;
-let studyCat='all', studySub='all';  // 类型筛选：'all'|'big'|'small'，及具体分类 c.c
-let randomMode=false;  // 随机模式：新卡随机给，只给未学过的
-function studyMatches(c){
-  if(!c) return false;
-  if(studyCat==='all') return true;
-  const isBig = c.c && c.c.startsWith('大作文');
-  const isSmall = c.c && c.c.startsWith('小作文');
-  if(studyCat==='big' && !isBig) return false;
-  if(studyCat==='small' && !isSmall) return false;
-  if(studySub!=='all' && c.c!==studySub) return false;
-  return true;
-}
-function shuffle(arr){
-  const a=arr.slice();
-  for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; }
-  return a;
-}
-function buildQueue(){
-  const due = dueIds().filter(id=>studyMatches(cardById(id)));
-  const news = newPool().filter(studyMatches); // newPool 已排除 progress 里的（已学）卡
-  const quota = studyCat==='all' ? dailyNewQuota() : 99999;  // 专项练习不限额
-  const dueSet=new Set(due);
-  const newsLimited=news.filter(c=>!dueSet.has(c.id)).slice(0, quota);
-  // 随机模式：新卡随机打乱（只含未学，newPool 已保证）
-  const newsIds = randomMode ? shuffle(newsLimited.map(c=>c.id)) : newsLimited.map(c=>c.id);
-  queue = due.concat(newsIds);
-  qi=0; extraOpen=false;
-}
-function toggleRandom(){
-  randomMode=!randomMode;
-  buildQueue();
-  renderStudy();
-}
-
 /* ============ 渲染 ============ */
-let currentTab='study';
+let currentTab='library';
 function $(sel){ return document.querySelector(sel); }
 function esc(s){ return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
 function toast(msg){ const t=$('#toast'); t.textContent=msg; t.classList.add('show'); clearTimeout(t._tm); t._tm=setTimeout(()=>t.classList.remove('show'),1600); }
@@ -398,177 +323,12 @@ function hideWordTip(){ const t=$('#wordTip'); if(t) t.style.display='none'; }
 
 function render(){
   $('#main').innerHTML = '';
-  if(currentTab==='study'){ buildQueue(); renderStudy(); }
-  else if(currentTab==='library') renderLibrary();
-  else if(currentTab==='stats') renderStats();
+  if(currentTab==='library') renderLibrary();
+  else if(currentTab==='sentence') renderSentence();
   else if(currentTab==='template') renderTemplate();
   else renderSettings();
   document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on', b.dataset.tab===currentTab));
 }
-
-/* ---------- 背卡 ---------- */
-function renderStudy(){
-  const m=$('#main');
-  const total=allCards().length;
-  const nBig = allCards().filter(c=>c.c&&c.c.startsWith('大作文')).length;
-  const nSmall = allCards().filter(c=>c.c&&c.c.startsWith('小作文')).length;
-  m.innerHTML = `
-    <div id="studyStats"></div>
-    <div class="card">
-      <div class="hint" style="margin-bottom:10px;">① 选类型（点一下就开始背这类）：</div>
-      <div class="row" id="catBtns" style="gap:10px;">
-        <button class="bigcat ${studyCat==='all'?'on':''}" onclick="pickCat('all')">全部<small>${total}张</small></button>
-        <button class="bigcat ${studyCat==='big'?'on':''}" onclick="pickCat('big')">大作文<small>${nBig}张</small></button>
-        <button class="bigcat ${studyCat==='small'?'on':''}" onclick="pickCat('small')">小作文<small>${nSmall}张</small></button>
-      </div>
-      <div class="row mt8" id="subBtns" style="gap:8px;"></div>
-      <div class="row mt8" style="align-items:center;justify-content:space-between;">
-        <div class="hint">🎲 随机给卡（只给没背过的）</div>
-        <div class="switch ${randomMode?'on':''}" id="swRandom" onclick="toggleRandom()"></div>
-      </div>
-    </div>
-    <div id="studyArea"></div>`;
-  renderStudyStats();
-  renderSubBtns();
-  renderCard();
-}
-
-// 只重绘首页统计卡（评级/背熟后实时刷新数字，不影响正在背的卡）
-function renderStudyStats(){
-  const box=$('#studyStats'); if(!box) return;
-  const total=allCards().length;
-  const learned=Object.keys(progress).length;
-  const di=dayIndex();
-  const quota=dailyNewQuota();
-  const todayDone=Object.values(progress).filter(p=>p.lastDate===todayStr()).length;
-  const repsTotal=Object.values(progress).reduce((s,p)=>s+(p.reps||0),0);
-  const dueNow=dueIds().filter(id=>studyMatches(cardById(id))).length;
-  const remain=Math.max(0, total-learned);
-  const phaseTxt = settings.sprint
-    ? (sprintPhase()==='learn' ? `第 ${di+1}/${sprintDays()} 天` : '冲刺已结束，巩固复习')
-    : '标准间隔重复';
-  box.innerHTML = `
-    <div class="card">
-      <div class="row">
-        <div class="grow">
-          <div class="hint">📅 ${phaseTxt} · 版本 0.12</div>
-          <div class="row mt4" style="font-size:13px;">
-            <span class="badge">今天该背 ${quota} 张</span>
-            <span class="badge">已背 ${todayDone} 张</span>
-          </div>
-        </div>
-      </div>
-      <div class="progress mt8"><i style="width:${total?Math.round(learned/total*100):0}%"></i></div>
-      <div class="row mt8">
-        <div class="metric"><div class="v">${todayDone}</div><div class="l">今日已背(张)</div></div>
-        <div class="metric"><div class="v">${quota}</div><div class="l">今日目标(张)</div></div>
-        <div class="metric"><div class="v">${repsTotal}</div><div class="l">累计复习次数</div></div>
-      </div>
-      <div class="row mt8">
-        <div class="metric"><div class="v">${remain}</div><div class="l">还剩未学(张)</div></div>
-        <div class="metric"><div class="v">${dueNow}</div><div class="l">今日到期复习(张)</div></div>
-        <div class="metric"><div class="v">${learned}/${total}</div><div class="l">总进度(张)</div></div>
-      </div>
-    </div>`;
-}
-function renderSubBtns(){
-  const box=$('#subBtns'); if(!box) return;
-  if(studyCat==='all'){ box.innerHTML='<span class="hint">↑ 选「大作文」或「小作文」后可再细分</span>'; return; }
-  const prefix = studyCat==='big' ? '大作文' : '小作文';
-  const subs = [...new Set(allCards().filter(c=>c.c&&c.c.startsWith(prefix)).map(c=>c.c))].sort();
-  box.innerHTML = `<span class="pill ${studySub==='all'?'on':''}" onclick="pickSub('all')">${studyCat==='big'?'全部大作文':'全部小作文'}</span>` +
-    subs.map(c=>`<span class="pill ${studySub===c?'on':''}" onclick="pickSub(&quot;${esc(c)}&quot;)">${esc(c.replace(prefix+'·',''))}·${allCards().filter(x=>x.c===c).length}</span>`).join('');
-}
-function pickCat(c){ studyCat=c; studySub='all'; buildQueue(); renderStudy(); }
-function pickSub(s){ studySub=s; buildQueue(); renderStudy(); }
-function renderCard(){
-  const area=$('#studyArea');
-  if(!area) return;
-  if(qi>=queue.length){
-    const more = newPool().filter(studyMatches).length; // 还有多少未学
-    area.innerHTML = `
-      <div class="empty">
-        <div class="big">🎉</div>
-        <div>这一组背完了！</div>
-        <div class="hint mt8">${more>0?('还有 '+more+' 张新卡可提前学。'):'全部新卡都已学过，去复习到期卡吧。'}</div>
-        ${more>0?`<button class="btn mt16" onclick="loadMore()">提前学更多新卡</button>`:''}
-        <button class="btn ghost block mt8" onclick="rebuildQueue()">重新排队</button>
-      </div>`;
-    return;
-  }
-  const c=cardById(queue[qi]);
-  if(!c){ qi++; renderCard(); return; }
-  area.innerHTML = `
-    <div class="card">
-      <div class="row">
-        <span class="tag">${esc(c.c||'')}</span>
-        <span class="tag sub">${esc(c.s||'')}</span>
-        <span class="grow"></span>
-        <button class="btn ghost sm" id="enToggleBtn" onclick="toggleEn()">${enHidden?'👁 显示英文':'🙈 隐藏英文'}</button>
-        <button class="btn ghost sm" onclick="prevCard()" ${qi<=0?'disabled style="opacity:.4"':''}>← 上一张</button>
-        <span class="hint">${qi+1}/${queue.length}</span>
-      </div>
-      <div class="answer-en ${enHidden?'masked':''}" id="enBox" onclick="${enHidden?'toggleEn()':''}">${enHidden?'🔒 点击显示英文（默背后再对照）':wrapWords(c.en||'')}</div>
-      <div class="lib-zh"><span class="lbl">译文</span>${esc(c.zh||'')}</div>
-      ${noteOf(c)?`<div class="lib-note">📌 固定搭配/易错：${esc(noteOf(c))}</div>`:''}
-      ${glossOf(c)?`<div class="lib-gloss">🔍 难词/语法：${esc(glossOf(c))}</div>`:''}
-      <div class="hint mt16">自评熟练度：</div>
-      <div class="rate-grid">
-        <button style="background:#d93025" onclick="rate(1)">忘记<br><small>${settings.sprint?'15分钟':'1小时'}</small></button>
-        <button style="background:#f9ab00" onclick="rate(2)">模糊<br><small>1天</small></button>
-        <button style="background:#1e8e3e" onclick="rate(4)">熟练<br><small>${settings.sprint?'3天':'7天'}</small></button>
-      </div>
-      <button class="btn gray block mt8" onclick="markMastered()">✅ 已背熟，不再出现</button>
-    </div>`;
-}
-function prevCard(){
-  if(qi<=0) return;
-  qi--;
-  renderCard();
-}
-function toggleEn(){
-  enHidden=!enHidden;
-  const box=$('#enBox'), btn=$('#enToggleBtn'), c=cardById(queue[qi]);
-  if(box&&c){ box.innerHTML=enHidden?'🔒 点击显示英文（默背后再对照）':wrapWords(c.en||''); box.classList.toggle('masked', enHidden); }
-  if(btn) btn.textContent=enHidden?'👁 显示英文':'🙈 隐藏英文';
-}
-function rate(r){
-  const id=queue[qi];
-  const c=cardById(id);
-  if(!c) return;
-  const p = progress[id] || {reps:0};
-  p.status=r; p.reps=(p.reps||0)+1; p.due=Date.now()+intervalMs(r); p.last=Date.now(); p.lastDate=todayStr();
-  progress[id]=p; save(K_PROG,progress);
-  qi++;
-  renderCard();
-  updateStudyHead();
-}
-function markMastered(){
-  // 标记已背熟：status=4（熟练），写入 progress 后 newPool 永久排除，不再出现
-  const id=queue[qi];
-  const c=cardById(id);
-  if(!c) return;
-  const p = progress[id] || {reps:0};
-  p.status=4; p.reps=(p.reps||0)+1; p.mastered=true; p.due=Date.now()+3650*24*3600*1000; p.last=Date.now(); p.lastDate=todayStr();
-  progress[id]=p; save(K_PROG,progress);
-  qi++;
-  renderCard();
-  updateStudyHead();
-  toast('已标记背熟，计数 +1，不再出现');
-}
-function updateStudyHead(){
-  renderStudyStats();
-}
-function loadMore(){
-  // 追加全部剩余新卡
-  const learned=new Set(Object.keys(progress));
-  const more=newPool().filter(studyMatches).filter(c=>!learned.has(c.id));
-  const existing=new Set(queue);
-  const add=more.filter(c=>!existing.has(c.id)).map(c=>c.id);
-  if(!add.length){ toast('没有更多新卡了'); return; }
-  queue=queue.concat(add); renderCard(); toast('已加入 '+add.length+' 张');
-}
-function rebuildQueue(){ buildQueue(); renderStudy(); }
 
 /* ---------- 卡片库 ---------- */
 let libFilter='all', libSearch=''; let libFav=false; let libHideEn=false; let libSub='all'; const libShown=new Set();
@@ -700,36 +460,57 @@ function confirmDel(id){
   closeModal(); renderLibrary(); toast('已删除');
 }
 
-/* ---------- 统计 ---------- */
-function renderStats(){
+/* ---------- 万能句 ---------- */
+let sentCat='all';   // 当前选中的大类索引，'all' 表示全部
+function renderSentence(){
   const m=$('#main');
-  const all=allCards();
-  const learned=Object.keys(progress).length;
-  const mastered=Object.values(progress).filter(p=>p.status>=3).length;
-  const repsTotal=Object.values(progress).reduce((s,p)=>s+(p.reps||0),0);
-  const todayDone=Object.values(progress).filter(p=>p.lastDate===todayStr()).length;
-  const catMap={};
-  all.forEach(c=>{ catMap[c.c]=catMap[c.c]||{total:0,learned:0,mastered:0}; catMap[c.c].total++; });
-  Object.keys(progress).forEach(id=>{ const c=cardById(id); if(c&&catMap[c.c]){ catMap[c.c].learned++; if(progress[id].status>=3) catMap[c.c].mastered++; }});
-  const rows=Object.keys(catMap).sort((a,b)=>catWeight(a)-catWeight(b)).map(k=>{
-    const d=catMap[k]; const pct=d.total?Math.round(d.learned/d.total*100):0;
-    return `<div class="list-item"><div class="zh">${esc(k)}<div class="progress mt8"><i style="width:${pct}%;background:${pct>=80?'var(--good)':pct>=40?'var(--brand)':'var(--warn)'}"></i></div></div>
-      <div class="hint" style="text-align:right;white-space:nowrap">${d.learned}/${d.total}<br><small>熟 ${d.mastered}</small></div></div>`;
-  }).join('');
+  const blocks = window.SENT_DATA || [];
+  const top20 = window.SENT_TOP20 || [];
+  // 大类 tab：全部 + 每个大块
+  const tabs = `<span class="pill ${sentCat==='all'?'on':''}" onclick="setSentCat('all')">全部</span>` +
+    blocks.map((b,i)=>`<span class="pill ${sentCat===String(i)?'on':''}" onclick="setSentCat('${i}')">${esc(b.name.replace(/^[一二三四五六]+\s*[、.·]\s*/,''))}</span>`).join('');
+  // 渲染单个 group
+  const renderGroup = (g) => {
+    const items = g.items.map(it=>{
+      const keys = (it.keys||[]).map(k=>`<span class="sent-key">${esc(k)}</span>`).join('');
+      const enHtml = it.en.split('\n').length>1
+        ? `<pre class="sent-pre">${it.en.split('\n').map(l=>esc(l)).join('\n')}</pre>`
+        : `<div class="sent-en">${wrapWords(it.en)}</div>`;
+      return `<div class="sent-item">
+        ${enHtml}
+        <div class="sent-zh">${esc(it.zh)}</div>
+        <div class="sent-meta">
+          ${g.tag?`<span class="sent-tag">${esc(g.tag)}</span>`:''}
+          ${keys}
+          ${it.note?`<span class="sent-note">${esc(it.note)}</span>`:''}
+        </div>
+      </div>`;
+    }).join('');
+    return `<div class="card"><div class="section-title" style="margin-top:0">${esc(g.name)}${g.desc?`<span class="hint" style="font-weight:400;margin-left:6px">· ${esc(g.desc)}</span>`:''}</div>${items}</div>`;
+  };
+  // 按选中大类拼内容
+  let body;
+  if(sentCat==='all'){
+    body = blocks.map(b=>`<div class="sent-block-title">${esc(b.name)}${b.desc?`<span class="hint"> · ${esc(b.desc)}</span>`:''}</div>` + b.groups.map(renderGroup).join('')).join('');
+  }else{
+    const b = blocks[Number(sentCat)];
+    body = b ? b.groups.map(renderGroup).join('') : '';
+  }
+  // 考前20句
+  const top20Html = `
+    <div class="card" style="border:1px solid var(--brand);">
+      <div class="section-title" style="margin-top:0">六、考前 20 句 ${top20.length?'（最后冲刺过一遍）':''}</div>
+      ${top20.map((t,i)=>`<div class="sent-item"><div class="sent-en">${wrapWords(t.en)}</div><div class="sent-zh">${esc(t.zh)}</div></div>`).join('')}
+    </div>`;
   m.innerHTML = `
-    <div class="row">
-      <div class="metric"><div class="v">${learned}</div><div class="l">已学 / ${all.length}</div></div>
-      <div class="metric"><div class="v">${mastered}</div><div class="l">已掌握</div></div>
-      <div class="metric"><div class="v">${repsTotal}</div><div class="l">累计复习</div></div>
+    <div class="card" style="padding:10px 12px;">
+      <div class="hint" style="margin-bottom:8px">📝 小作文万能句 · 按「两块」分类，点下方切大类：</div>
+      <div class="row" style="gap:8px;flex-wrap:wrap;">${tabs}</div>
     </div>
-    <div class="row mt8">
-      <div class="metric"><div class="v">${todayDone}</div><div class="l">今日已背</div></div>
-      <div class="metric"><div class="v">${Math.round(all?learned/all*100:0)}%</div><div class="l">总进度</div></div>
-      <div class="metric"><div class="v">${dayIndex()+1}</div><div class="l">冲刺天数</div></div>
-    </div>
-    <div class="section-title">各分类掌握进度</div>
-    ${rows || '<div class="empty">暂无数据</div>'}`;
+    ${body}
+    ${top20Html}`;
 }
+function setSentCat(i){ sentCat=i; renderSentence(); }
 
 /* ---------- 模板 ---------- */
 let tplVer = 'full';
@@ -855,21 +636,6 @@ function renderSettings(){
       <div class="hint mt8">护眼日间：暖米豆沙绿 · 蓝色经典：原版蓝白 · 护眼夜间：深墨绿低蓝光。</div>
     </div>
     <div class="card">
-      <div class="row">
-        <div class="grow">
-          <div style="font-weight:600">几天内背完（冲刺规划）</div>
-          <div class="hint">设个天数，App 自动把新卡平均摊到每天</div>
-        </div>
-        <div class="switch ${settings.sprint?'on':''}" id="swSprint" onclick="toggleSprint()"></div>
-      </div>
-      <label>计划几天内背完（2~60 天）</label>
-      <input type="number" id="sprintDays" value="${sprintDays()}" min="2" max="60" step="1"
-        onchange="settings.sprintDays=Math.max(2,Math.min(60,parseInt(this.value)||10));save(K_SET,settings);toast('已保存');render();">
-      <div class="hint mt4">共 ${allCards().length} 张，已学 ${Object.keys(progress).length} 张 → 剩余 ${allCards().length-Object.keys(progress).length} 张，每天约背 ${Math.ceil(allCards().length/sprintDays())} 张（欠账会自动累计到之后几天）</div>
-      <div class="hint mt4">📅 开始日：${startDate()}（自动记录你第一次背卡的那天）</div>
-      <div class="hint mt4">今天是第 ${dayIndex()+1} 天${sprintPhase()==='review'?'（已过计划天数，进入巩固复习）':''}；今日还需补 ${dailyNewQuota()} 张</div>
-    </div>
-    <div class="card">
       <div class="section-title" style="margin-top:0">装到桌面</div>
       <p class="hint">点下面按钮，一键弹出「添加到主屏幕」提示，装成独立图标。</p>
       <button class="btn block" id="installBtn" onclick="installApp()">📲 一键安装到桌面</button>
@@ -883,23 +649,12 @@ function renderSettings(){
       <input type="file" id="importFile" accept=".json,application/json" style="display:none" onchange="doImport(this)">
     </div>
     <div class="card">
-      <div class="section-title" style="margin-top:0;color:var(--bad)">危险操作</div>
-      <button class="btn block" style="background:var(--bad)" onclick="confirmReset()">🔄 清空学习进度</button>
-      <div class="hint mt8">只清学习进度，不清卡片内容。</div>
-    </div>
-    <div class="card">
       <div class="hint">卡片：共 ${allCards().length} 张（内置 ${BUILTIN.length} + 自定义 ${customCards.length}，隐藏 ${hidden.length}）<br>
-      语料来源：南萧大小作文一页纸（免费开源）</div>
+      万能句：${(window.SENT_DATA||[]).reduce((s,b)=>s+b.groups.reduce((x,g)=>x+g.items.length,0),0)} 句 ＋ 考前20句<br>
+      语料来源：南萧大小作文一页纸（免费开源）<br>
+      <span style="color:var(--muted)">版本 0.13</span></div>
     </div>`;
 }
-function toggleSprint(){ settings.sprint=!settings.sprint; save(K_SET,settings); renderSettings(); }
-function confirmReset(){
-  openModal(`<h2 style="margin:0 0 8px">清空进度</h2><p class="hint">确定清空所有学习进度？卡片内容保留。</p>
-    <div class="row mt16"><button class="btn ghost grow" onclick="closeModal()">取消</button>
-    <button class="btn bad grow" onclick="doReset()">清空</button></div>`);
-}
-function doReset(){ progress={}; save(K_PROG,progress); closeModal(); toast('已清空进度'); renderSettings(); }
-
 /* ---------- 导入导出 ---------- */
 function doExport(){
   const data={app:'作文语料背卡', ver:1, exportedAt:new Date().toISOString(), settings, progress, customCards, overrides, hidden, favorites, tplOverrides};
@@ -951,18 +706,15 @@ document.addEventListener('click',(e)=>{
 });
 document.addEventListener('scroll', hideWordTip, true);
 
-window.rate=rate; window.loadMore=loadMore; window.rebuildQueue=rebuildQueue;
-window.markMastered=markMastered; window.prevCard=prevCard; window.toggleRandom=toggleRandom; window.toggleEn=toggleEn;
-window.pickCat=pickCat; window.pickSub=pickSub;
 window.setFilter=setFilter; window.setSub=setSub; window.openCardForm=openCardForm; window.editCard=editCard;
 window.pickTpl=pickTpl;
 window.editTplItem=editTplItem; window.saveTplItem=saveTplItem; window.editTplMeta=editTplMeta; window.saveTplMeta=saveTplMeta; window.resetTpl=resetTpl;
 window.toggleFav=toggleFav; window.toggleFavOnly=toggleFavOnly;
 window.toggleLibEn=toggleLibEn; window.showLibEn=showLibEn;
 window.delCard=delCard; window.confirmDel=confirmDel; window.saveCard=saveCard;
-window.closeModal=closeModal; window.toggleSprint=toggleSprint; window.confirmReset=confirmReset;
+window.closeModal=closeModal;
 window.toggleTheme=toggleTheme; window.themeIsDark=themeIsDark; window.currentTheme=currentTheme; window.applyTheme=applyTheme;
-window.doReset=doReset; window.doExport=doExport; window.doImport=doImport; window.installApp=installApp;
+window.setSentCat=setSentCat; window.doExport=doExport; window.doImport=doImport; window.installApp=installApp;
 
 /* ---------- PWA 安装到桌面 ---------- */
 let deferredPrompt=null;

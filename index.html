@@ -158,6 +158,7 @@ label{font-size:13px; color:var(--muted); display:block; margin:10px 0 4px;}
 #wordTip{position:fixed; z-index:300; max-width:240px; background:var(--card); border:1px solid var(--line); border-radius:10px; box-shadow:0 4px 16px var(--shadow); padding:10px 12px; font-size:13px; line-height:1.55; display:none; color:var(--ink);}
 #wordTip .wt-en{font-weight:700; color:var(--brand); margin-bottom:3px;}
 #wordTip .wt-zh{color:var(--ink);}
+#wordTip .wt-py{color:#b45309; font-weight:700;}  /* 熟词僻义高亮 */
 #wordTip .wt-none{color:var(--muted);}
 /* 万能句 */
 .sent-block-title{font-size:16px; font-weight:700; margin:16px 2px 8px; color:var(--brand);}
@@ -323,8 +324,10 @@ function wrapWords(text){
 function showWordTip(word, x, y){
   const tip=$('#wordTip'); if(!tip) return;
   const zh=lookupWord(word);
+  // 把【僻义】标记高亮
+  const renderZh = (s)=>esc(s).replace(/【僻义[^】]*】/g, m=>`<span class="wt-py">${m}</span>`);
   tip.innerHTML = zh
-    ? `<div class="wt-en">${esc(word)}</div><div class="wt-zh">${esc(zh)}</div>`
+    ? `<div class="wt-en">${esc(word)}</div><div class="wt-zh">${renderZh(zh)}</div>`
     : `<div class="wt-en">${esc(word)}</div><div class="wt-none">（暂无收录）</div>`;
   tip.style.display='block';
   // 定位：优先在词下方，超出右边界则左移
@@ -751,7 +754,7 @@ function renderSettings(){
       <div class="hint">卡片：共 ${allCards().length} 张（内置 ${BUILTIN.length} + 自定义 ${customCards.length}，隐藏 ${hidden.length}）<br>
       万能句：${(window.SENT_DATA||[]).reduce((s,b)=>s+b.groups.reduce((x,g)=>x+g.items.length,0),0)} 句 ＋ 考前20句<br>
       语料来源：南萧大小作文一页纸（免费开源）<br>
-      <span style="color:var(--muted)">版本 0.2.8</span></div>
+      <span style="color:var(--muted)">版本 0.2.9</span></div>
     </div>`;
 }
 /* ---------- 导入导出 ---------- */

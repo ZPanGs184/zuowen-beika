@@ -478,16 +478,20 @@ let sentSub='all';   // 小类：'all' | group索引字符串
 function renderEn(en){
   const map = window.SENT_COLORS || {};
   const tokens = map[en];
-  if(!tokens){ return `<div class="sent-en">${wrapWords(en)}</div>`; }
+  const wrap = (html) => en.includes('\n')
+    ? `<pre class="sent-pre">${html}</pre>`
+    : `<div class="sent-en">${html}</div>`;
+  if(!tokens){ return wrap(wrapWords(en)); }
   let html = '';
   for(const [t, cls] of tokens){
+    if(t === '\n'){ html += '\n'; continue; }
     if(cls==='y') html += `<span class="mk-y">${esc(t)}</span>`;
     else if(cls==='t') html += `<span class="mk-t">${esc(t)}</span>`;
     else if(cls==='r') html += `<span class="mk-r">${esc(t)}</span>`;
     else if(cls==='b') html += `<span class="mk-b">${esc(t)}</span>`;
     else html += esc(t);
   }
-  return `<div class="sent-en">${html}</div>`;
+  return wrap(html);
 }
 function renderSentence(){
   const m=$('#main');
@@ -514,9 +518,7 @@ function renderSentence(){
   const renderGroup = (g) => {
     const items = g.items.map(it=>{
       const keys = (it.keys||[]).map(k=>`<span class="sent-key">${esc(k)}</span>`).join('');
-      const enHtml = it.en.split('\n').length>1
-        ? `<pre class="sent-pre">${it.en.split('\n').map(l=>esc(l)).join('\n')}</pre>`
-        : renderEn(it.en);
+      const enHtml = renderEn(it.en);
       return `<div class="sent-item">
         ${enHtml}
         <div class="sent-zh">${esc(it.zh)}</div>
@@ -705,7 +707,7 @@ function renderSettings(){
       <div class="hint">卡片：共 ${allCards().length} 张（内置 ${BUILTIN.length} + 自定义 ${customCards.length}，隐藏 ${hidden.length}）<br>
       万能句：${(window.SENT_DATA||[]).reduce((s,b)=>s+b.groups.reduce((x,g)=>x+g.items.length,0),0)} 句 ＋ 考前20句<br>
       语料来源：南萧大小作文一页纸（免费开源）<br>
-      <span style="color:var(--muted)">版本 0.24</span></div>
+      <span style="color:var(--muted)">版本 0.25</span></div>
     </div>`;
 }
 /* ---------- 导入导出 ---------- */

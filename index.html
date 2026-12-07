@@ -229,7 +229,7 @@ label{font-size:13px; color:var(--muted); display:block; margin:10px 0 4px;}
 'use strict';
 /* ============ 数据与存储 ============ */
 const BUILTIN = (typeof BIG_CARDS!=='undefined'?BIG_CARDS:[]).concat(typeof SMALL_CARDS!=='undefined'?SMALL_CARDS:[]);
-const K_CARDS='cc_cards_custom_v1', K_PROG='cc_progress_v1', K_SET='cc_settings_v1', K_OVR='cc_overrides_v1', K_HID='cc_hidden_v1', K_FAV='cc_fav_v1', K_THEME='cc_theme_v1', K_TPL='cc_tpl_overrides_v1';
+const K_CARDS='cc_cards_custom_v1', K_PROG='cc_progress_v1', K_SET='cc_settings_v1', K_OVR='cc_overrides_v1', K_HID='cc_hidden_v1', K_FAV='cc_fav_v1', K_THEME='cc_theme_v1', K_TPL='cc_tpl_overrides_v1', K_SENT='cc_sent_custom_v1';
 
 let customCards = load(K_CARDS, []);
 let overrides = load(K_OVR, {});
@@ -237,6 +237,7 @@ let hidden = load(K_HID, []);
 let favorites = load(K_FAV, []);
 let progress = load(K_PROG, {});
 let tplOverrides = load(K_TPL, {});
+let sentCustom = load(K_SENT, []);
 let settings = Object.assign({}, load(K_SET, {}));
 
 /* ---------- 主题 ---------- */
@@ -396,7 +397,7 @@ function renderLibrary(){
         <button class="btn gray sm" style="color:var(--bad)" onclick="delCard('${c.id}')">删</button>
       </div>
       <div class="lib-en ${enMasked?'masked':''}" onclick="${enMasked?`showLibEn('${c.id}')`:''}">${enMasked?'🔒 点击显示英文':wrapWords(c.en||'')}</div>
-      <div class="lib-zh"><span class="lbl">译文</span>${esc(c.zh||'')}</div>
+      ${c.zh?`<div class="lib-zh"><span class="lbl">译文</span>${esc(c.zh)}</div>`:''}
       ${noteOf(c)?`<div class="lib-note">📌 固定搭配/易错：${esc(noteOf(c))}</div>`:''}
       ${glossOf(c)?`<div class="lib-gloss">🔍 难词/语法：${esc(glossOf(c))}</div>`:''}
     </div>`;
@@ -439,7 +440,7 @@ function openCardForm(id){
 }
 function saveCard(id){
   const c_=$('#f_c').value.trim(), s=$('#f_s').value.trim(), zh=$('#f_zh').value.trim(), en=$('#f_en').value.trim(), n=$('#f_n').value.trim();
-  if(!zh||!en){ toast('中文和英文都要填'); return; }
+  if(!en){ toast('英文不能为空'); return; }
   if(id){
     if(isBuiltin(id)){
       // 写覆盖层
@@ -516,22 +517,28 @@ function renderSentence(){
         `</div>`;
     }
   }
-  // 渲染单个 group
-  const renderGroup = (g) => {
-    const items = g.items.map(it=>{
+  // 渲染单个 group（b=大类块, bi=大类索引, g=子类, gi=子类索引）
+  const renderGroup = (b, bi, g, gi) => {
+    // 合并本子类的自定义句子
+    const extra = sentCustom.filter(s=>s.cat===String(bi) && s.sub===String(gi));
+    const items = g.items.concat(extra.map(s=>({en:s.en, zh:s.zh, note:s.note, keys:[], _custom:true})));
+    const itemsHtml = items.map((it, idx)=>{
       const keys = (it.keys||[]).map(k=>`<span class="sent-key">${esc(k)}</span>`).join('');
       const enHtml = renderEn(it.en);
+      const isCustom = it._custom;
       return `<div class="sent-item">
         ${enHtml}
-        <div class="sent-zh">${esc(it.zh)}</div>
+        ${it.zh?`<div class="sent-zh">${esc(it.zh)}</div>`:''}
         <div class="sent-meta">
           ${g.tag?`<span class="sent-tag">${esc(g.tag)}</span>`:''}
           ${keys}
           ${it.note?`<span class="sent-note">${esc(it.note)}</span>`:''}
+          ${isCustom?`<button class="btn gray sm" onclick="delSentItem('${bi}','${gi}',${idx - g.items.length})">✕</button>`:''}
         </div>
       </div>`;
     }).join('');
-    return `<div class="card"><div class="section-title" style="margin-top:0">${esc(g.name)}${g.desc?`<span class="hint" style="font-weight:400;margin-left:6px">· ${esc(g.desc)}</span>`:''}</div>${items}</div>`;
+    return `<div class="card"><div class="section-title" style="margin-top:0">${esc(g.name)}${g.desc?`<span class="hint" style="font-weight:400;margin-left:6px">· ${esc(g.desc)}</span>`:''}</div>${itemsHtml}
+      <button class="btn ghost sm mt8" onclick="addSentItem('${bi}','${gi}')">＋ 在「${esc(g.name)}」下新增一句</button></div>`;
   };
   // 考前20句卡片
   const top20Html = `
@@ -542,14 +549,15 @@ function renderSentence(){
   // 按选中大类/小类拼内容
   let body = '';
   if(sentCat==='all'){
-    body = blocks.map(b=>`<div class="sent-block-title">${esc(b.name)}${b.desc?`<span class="hint"> · ${esc(b.desc)}</span>`:''}</div>` + b.groups.map(renderGroup).join('')).join('') + top20Html;
+    body = blocks.map((b,bi)=>`<div class="sent-block-title">${esc(b.name)}${b.desc?`<span class="hint"> · ${esc(b.desc)}</span>`:''}</div>` + b.groups.map((g,gi)=>renderGroup(b,bi,g,gi)).join('')).join('') + top20Html;
   }else if(sentCat==='top20'){
     body = top20Html;
   }else{
     const b = blocks[Number(sentCat)];
     if(b){
       const gs = sentSub==='all' ? b.groups : [b.groups[Number(sentSub)]];
-      body = `<div class="sent-block-title">${esc(b.name)}${b.desc?`<span class="hint"> · ${esc(b.desc)}</span>`:''}</div>` + gs.map(renderGroup).join('');
+      const giBase = sentSub==='all' ? 0 : Number(sentSub);
+      body = `<div class="sent-block-title">${esc(b.name)}${b.desc?`<span class="hint"> · ${esc(b.desc)}</span>`:''}</div>` + gs.map((g,gi)=>renderGroup(b, Number(sentCat), g, giBase+gi)).join('');
     }
   }
   m.innerHTML = `
@@ -568,6 +576,40 @@ function renderSentence(){
 }
 function setSentCat(i){ sentCat=i; sentSub='all'; renderSentence(); }
 function setSentSub(i){ sentSub=i; renderSentence(); }
+
+// 万能句：在当前子类下新增一句（中文可空）
+function addSentItem(bi, gi){
+  openModal(`
+    <h2 style="margin:0 0 12px">新增句子</h2>
+    <p class="hint">会归入当前大栏目和子类下，英文必填，中文可留空。</p>
+    <label>英文（句子）</label>
+    <textarea id="f_en" placeholder="输入英文句子"></textarea>
+    <label>中文翻译（可选）</label>
+    <textarea id="f_zh" placeholder="可留空"></textarea>
+    <label>备注 / 用法（可选）</label>
+    <input id="f_n" placeholder="如：起句，点明介绍对象">
+    <div class="row mt16">
+      <button class="btn ghost grow" onclick="closeModal()">取消</button>
+      <button class="btn grow" onclick="saveSentItem('${bi}','${gi}')">保存</button>
+    </div>`);
+}
+function saveSentItem(bi, gi){
+  const en=$('#f_en').value.trim(), zh=$('#f_zh').value.trim(), note=$('#f_n').value.trim();
+  if(!en){ toast('英文不能为空'); return; }
+  sentCustom.push({cat:String(bi), sub:String(gi), en, zh, note});
+  save(K_SENT, sentCustom);
+  closeModal(); renderSentence(); toast('已添加');
+}
+function delSentItem(bi, gi, idx){
+  // idx 是自定义句子在其 cat+sub 分组内的序号
+  const list = sentCustom.filter(s=>s.cat===String(bi) && s.sub===String(gi));
+  const target = list[idx];
+  if(!target) return;
+  const realIdx = sentCustom.indexOf(target);
+  if(realIdx>=0) sentCustom.splice(realIdx, 1);
+  save(K_SENT, sentCustom);
+  renderSentence(); toast('已删除');
+}
 
 /* ---------- 模板 ---------- */
 let tplVer = 'full';
@@ -709,12 +751,12 @@ function renderSettings(){
       <div class="hint">卡片：共 ${allCards().length} 张（内置 ${BUILTIN.length} + 自定义 ${customCards.length}，隐藏 ${hidden.length}）<br>
       万能句：${(window.SENT_DATA||[]).reduce((s,b)=>s+b.groups.reduce((x,g)=>x+g.items.length,0),0)} 句 ＋ 考前20句<br>
       语料来源：南萧大小作文一页纸（免费开源）<br>
-      <span style="color:var(--muted)">版本 0.2.7</span></div>
+      <span style="color:var(--muted)">版本 0.2.8</span></div>
     </div>`;
 }
 /* ---------- 导入导出 ---------- */
 function doExport(){
-  const data={app:'作文语料背卡', ver:1, exportedAt:new Date().toISOString(), settings, progress, customCards, overrides, hidden, favorites, tplOverrides};
+  const data={app:'作文语料背卡', ver:1, exportedAt:new Date().toISOString(), settings, progress, customCards, overrides, hidden, favorites, tplOverrides, sentCustom};
   const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});
   const a=document.createElement('a'); a.href=URL.createObjectURL(blob);
   a.download='作文语料背卡备份-'+todayStr()+'.json'; a.click();
@@ -733,7 +775,8 @@ function doImport(input){
     if(d.hidden) hidden=d.hidden;
     if(d.favorites) favorites=d.favorites;
     if(d.tplOverrides) tplOverrides=d.tplOverrides;
-    save(K_SET,settings); save(K_PROG,progress); save(K_CARDS,customCards); save(K_OVR,overrides); save(K_HID,hidden); save(K_FAV,favorites); save(K_TPL,tplOverrides);
+    if(d.sentCustom) sentCustom=d.sentCustom;
+    save(K_SET,settings); save(K_PROG,progress); save(K_CARDS,customCards); save(K_OVR,overrides); save(K_HID,hidden); save(K_FAV,favorites); save(K_TPL,tplOverrides); save(K_SENT,sentCustom);
     toast('导入成功'); render();
   }catch(e){ toast('导入失败：'+e.message); } };
   r.readAsText(f); input.value='';
@@ -771,7 +814,7 @@ window.toggleLibEn=toggleLibEn; window.showLibEn=showLibEn;
 window.delCard=delCard; window.confirmDel=confirmDel; window.saveCard=saveCard;
 window.closeModal=closeModal;
 window.toggleTheme=toggleTheme; window.themeIsDark=themeIsDark; window.currentTheme=currentTheme; window.applyTheme=applyTheme;
-window.setSentCat=setSentCat; window.setSentSub=setSentSub; window.doExport=doExport; window.doImport=doImport; window.installApp=installApp;
+window.setSentCat=setSentCat; window.setSentSub=setSentSub; window.addSentItem=addSentItem; window.saveSentItem=saveSentItem; window.delSentItem=delSentItem; window.doExport=doExport; window.doImport=doImport; window.installApp=installApp;
 
 /* ---------- PWA 安装到桌面 ---------- */
 let deferredPrompt=null;

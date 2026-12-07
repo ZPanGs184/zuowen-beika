@@ -166,9 +166,10 @@ label{font-size:13px; color:var(--muted); display:block; margin:10px 0 4px;}
 .sent-block-title{font-size:16px; font-weight:700; margin:16px 2px 8px; color:var(--brand);}
 .sent-item{border-bottom:1px solid var(--line); padding:10px 0;}
 .sent-item:last-child{border-bottom:none;}
-.sent-row{display:flex; align-items:flex-start; gap:8px;}
+.sent-row{display:flex; align-items:flex-start; gap:6px;}
 .sent-main{flex:1; min-width:0;}
-.sent-ops{flex:none; display:flex; flex-direction:column; gap:4px;}
+.sent-ops{flex:none; display:flex; flex-direction:row; align-items:center; gap:2px;}
+.sent-ops .btn{padding:3px 7px; font-size:13px; line-height:1; border-radius:6px; min-width:0;}
 .sent-en{font-size:14.5px; line-height:1.7; color:var(--en-ink); word-break:break-word; background:var(--en-bg); border:1px solid var(--line); border-left:3px solid var(--brand); padding:10px 12px; border-radius:8px;}
 /* 词级颜色标注 */
 .sent-en .mk-y{background:#fff3b0; color:#3d2f00; font-weight:700; padding:0 2px; border-radius:3px;}  /* 黄色高亮=核心词块 */
@@ -868,7 +869,7 @@ function renderSettings(){
       <div class="hint">卡片：共 ${allCards().length} 张（内置 ${BUILTIN.length} + 自定义 ${customCards.length}，隐藏 ${hidden.length}）<br>
       万能句：${(window.SENT_DATA||[]).reduce((s,b)=>s+b.groups.reduce((x,g)=>x+g.items.length,0),0)} 句 ＋ 考前20句<br>
       语料来源：南萧大小作文一页纸（免费开源）<br>
-      <span style="color:var(--muted)">版本 0.2.11</span></div>
+      <span style="color:var(--muted)">版本 0.2.12</span></div>
     </div>`;
 }
 /* ---------- 导入导出 ---------- */

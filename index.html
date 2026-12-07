@@ -163,6 +163,11 @@ label{font-size:13px; color:var(--muted); display:block; margin:10px 0 4px;}
 .sent-item{border-bottom:1px solid var(--line); padding:10px 0;}
 .sent-item:last-child{border-bottom:none;}
 .sent-en{font-size:14.5px; line-height:1.7; color:var(--en-ink); word-break:break-word; background:var(--en-bg); border:1px solid var(--line); border-left:3px solid var(--brand); padding:10px 12px; border-radius:8px;}
+/* 词级颜色标注 */
+.sent-en .mk-y{background:#fff3b0; color:#3d2f00; font-weight:700; padding:0 2px; border-radius:3px;}  /* 黄色高亮=核心词块 */
+.sent-en .mk-t{background:#b2e0e8; color:#0b3a44; font-weight:700; padding:0 2px; border-radius:3px;}  /* 青色高亮 */
+.sent-en .mk-r{color:#d3402f; font-weight:700;}  /* 红色=可替换/题干填入 */
+.sent-en .mk-b{color:#1f5ea8; font-weight:700;}  /* 蓝色=固定句架 */
 .sent-pre{font-size:13.5px; line-height:1.7; color:var(--en-ink); background:var(--en-bg); border-left:3px solid var(--brand); padding:10px 12px; border-radius:8px; white-space:pre-wrap; word-break:break-word; margin:0;}
 .sent-zh{font-size:13px; line-height:1.6; color:var(--ink); margin-top:6px;}
 .sent-meta{margin-top:6px; display:flex; flex-wrap:wrap; gap:6px; align-items:center;}
@@ -218,6 +223,7 @@ label{font-size:13px; color:var(--muted); display:block; margin:10px 0 4px;}
 <script src="data-gloss.js"></script>
 <script src="data-template.js"></script>
 <script src="data-sentence.js"></script>
+<script src="data-sentence-colors.js"></script>
 <script>
 'use strict';
 /* ============ 数据与存储 ============ */
@@ -468,6 +474,21 @@ function confirmDel(id){
 /* ---------- 万能句 ---------- */
 let sentCat='all';   // 大类：'all' | '0' | '1' | '2' | 'top20'
 let sentSub='all';   // 小类：'all' | group索引字符串
+// 按词级颜色标注渲染英文（y黄底核心 t青底 r红可替换 b蓝句架）
+function renderEn(en){
+  const map = window.SENT_COLORS || {};
+  const tokens = map[en];
+  if(!tokens){ return `<div class="sent-en">${wrapWords(en)}</div>`; }
+  let html = '';
+  for(const [t, cls] of tokens){
+    if(cls==='y') html += `<span class="mk-y">${esc(t)}</span>`;
+    else if(cls==='t') html += `<span class="mk-t">${esc(t)}</span>`;
+    else if(cls==='r') html += `<span class="mk-r">${esc(t)}</span>`;
+    else if(cls==='b') html += `<span class="mk-b">${esc(t)}</span>`;
+    else html += esc(t);
+  }
+  return `<div class="sent-en">${html}</div>`;
+}
 function renderSentence(){
   const m=$('#main');
   const blocks = window.SENT_DATA || [];
@@ -495,7 +516,7 @@ function renderSentence(){
       const keys = (it.keys||[]).map(k=>`<span class="sent-key">${esc(k)}</span>`).join('');
       const enHtml = it.en.split('\n').length>1
         ? `<pre class="sent-pre">${it.en.split('\n').map(l=>esc(l)).join('\n')}</pre>`
-        : `<div class="sent-en">${wrapWords(it.en)}</div>`;
+        : renderEn(it.en);
       return `<div class="sent-item">
         ${enHtml}
         <div class="sent-zh">${esc(it.zh)}</div>
@@ -512,7 +533,7 @@ function renderSentence(){
   const top20Html = `
     <div class="sent-block-title">六、考前 20 句<span class="hint"> · 最后冲刺过一遍</span></div>
     <div class="card" style="border:1px solid var(--brand);">
-      ${top20.map(t=>`<div class="sent-item"><div class="sent-en">${wrapWords(t.en)}</div><div class="sent-zh">${esc(t.zh)}</div></div>`).join('')}
+      ${top20.map(t=>`<div class="sent-item">${renderEn(t.en)}<div class="sent-zh">${esc(t.zh)}</div></div>`).join('')}
     </div>`;
   // 按选中大类/小类拼内容
   let body = '';
@@ -533,10 +554,10 @@ function renderSentence(){
       <div class="row" style="gap:8px;flex-wrap:wrap;">${topTabs}</div>
       ${subTabs}
       <div class="legend-box">
-        <span class="legend-item"><span class="legend-swatch" style="background:#efece2"></span>莲子白 · 底色 <span class="hex">#efece2</span></span>
-        <span class="legend-item"><span class="legend-swatch" style="background:#92adc9"></span>雾蓝 · 浅蓝主色 <span class="hex">#92adc9</span></span>
-        <span class="legend-item"><span class="legend-swatch" style="background:#e4c790"></span>浅杏黄 · 暖点缀 <span class="hex">#e4c790</span></span>
-        <span class="legend-item"><span class="legend-swatch" style="background:#3d659a"></span>宵蓝 · 文字色 <span class="hex">#3d659a</span></span>
+        <span class="legend-item"><span class="legend-swatch" style="background:#fff3b0"></span>黄底 = 核心词块（必背）</span>
+        <span class="legend-item"><span class="legend-swatch" style="background:#1f5ea8"></span>蓝字 = 固定句架</span>
+        <span class="legend-item"><span class="legend-swatch" style="background:#d3402f"></span>红字 = 可替换/题干填</span>
+        <span class="legend-item"><span class="legend-swatch" style="background:#b2e0e8"></span>青底 = 整句重点</span>
       </div>
     </div>
     ${body}`;
@@ -684,7 +705,7 @@ function renderSettings(){
       <div class="hint">卡片：共 ${allCards().length} 张（内置 ${BUILTIN.length} + 自定义 ${customCards.length}，隐藏 ${hidden.length}）<br>
       万能句：${(window.SENT_DATA||[]).reduce((s,b)=>s+b.groups.reduce((x,g)=>x+g.items.length,0),0)} 句 ＋ 考前20句<br>
       语料来源：南萧大小作文一页纸（免费开源）<br>
-      <span style="color:var(--muted)">版本 0.23</span></div>
+      <span style="color:var(--muted)">版本 0.24</span></div>
     </div>`;
 }
 /* ---------- 导入导出 ---------- */

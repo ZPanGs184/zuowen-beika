@@ -170,6 +170,11 @@ label{font-size:13px; color:var(--muted); display:block; margin:10px 0 4px;}
 .sent-tag{font-size:12px; padding:1px 8px; border-radius:12px; background:var(--tag-warn-bg); color:var(--tag-warn-ink); font-weight:600;}
 .sent-key{font-size:12px; padding:1px 8px; border-radius:12px; background:var(--brand); color:var(--on-brand); font-weight:600;}
 .pill.sub{font-size:11px; padding:2px 9px; background:var(--en-bg); border-color:var(--line);}
+/* 配色图例 */
+.legend-box{display:flex; flex-wrap:wrap; gap:10px 18px; align-items:center; margin-top:10px; padding-top:10px; border-top:1px dashed var(--line);}
+.legend-item{display:flex; align-items:center; gap:6px; font-size:12px; color:var(--ink);}
+.legend-swatch{width:18px; height:18px; border-radius:5px; border:1px solid rgba(0,0,0,.08); flex:none;}
+.legend-swatch .hex{font-size:11px; color:var(--muted);}
 .pill.sub.on{background:var(--brand2); border-color:var(--brand2); color:var(--on-brand);}
 /* 模板 */
 .tpl-item{border-bottom:1px solid var(--line); padding:10px 0;}
@@ -527,6 +532,12 @@ function renderSentence(){
       <div class="hint" style="margin-bottom:8px">📝 小作文万能句 · 大类 → 小类两级分类，点选查看：</div>
       <div class="row" style="gap:8px;flex-wrap:wrap;">${topTabs}</div>
       ${subTabs}
+      <div class="legend-box">
+        <span class="legend-item"><span class="legend-swatch" style="background:#efece2"></span>莲子白 · 底色 <span class="hex">#efece2</span></span>
+        <span class="legend-item"><span class="legend-swatch" style="background:#92adc9"></span>雾蓝 · 浅蓝主色 <span class="hex">#92adc9</span></span>
+        <span class="legend-item"><span class="legend-swatch" style="background:#e4c790"></span>浅杏黄 · 暖点缀 <span class="hex">#e4c790</span></span>
+        <span class="legend-item"><span class="legend-swatch" style="background:#3d659a"></span>宵蓝 · 文字色 <span class="hex">#3d659a</span></span>
+      </div>
     </div>
     ${body}`;
 }
@@ -673,7 +684,7 @@ function renderSettings(){
       <div class="hint">卡片：共 ${allCards().length} 张（内置 ${BUILTIN.length} + 自定义 ${customCards.length}，隐藏 ${hidden.length}）<br>
       万能句：${(window.SENT_DATA||[]).reduce((s,b)=>s+b.groups.reduce((x,g)=>x+g.items.length,0),0)} 句 ＋ 考前20句<br>
       语料来源：南萧大小作文一页纸（免费开源）<br>
-      <span style="color:var(--muted)">版本 0.22</span></div>
+      <span style="color:var(--muted)">版本 0.23</span></div>
     </div>`;
 }
 /* ---------- 导入导出 ---------- */

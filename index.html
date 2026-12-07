@@ -154,6 +154,7 @@ label{font-size:13px; color:var(--muted); display:block; margin:10px 0 4px;}
 /* 点词弹翻译 */
 .wt{cursor:pointer; transition:background .15s;}
 .wt:active{background:var(--wt); border-radius:3px;}
+.sent-en .mk-y .wt:active, .sent-en .mk-t .wt:active, .sent-en .mk-r .wt:active, .sent-en .mk-b .wt:active, .sent-pre .mk-y .wt:active{background:var(--wt);}
 #wordTip{position:fixed; z-index:300; max-width:240px; background:var(--card); border:1px solid var(--line); border-radius:10px; box-shadow:0 4px 16px var(--shadow); padding:10px 12px; font-size:13px; line-height:1.55; display:none; color:var(--ink);}
 #wordTip .wt-en{font-weight:700; color:var(--brand); margin-bottom:3px;}
 #wordTip .wt-zh{color:var(--ink);}
@@ -474,7 +475,7 @@ function confirmDel(id){
 /* ---------- 万能句 ---------- */
 let sentCat='all';   // 大类：'all' | '0' | '1' | '2' | 'top20'
 let sentSub='all';   // 小类：'all' | group索引字符串
-// 按词级颜色标注渲染英文（y黄底核心 t青底 r红可替换 b蓝句架）
+// 按词级颜色标注渲染英文（y黄底核心 t青底 r红可替换 b蓝句架），每个词可点查意思
 function renderEn(en){
   const map = window.SENT_COLORS || {};
   const tokens = map[en];
@@ -482,14 +483,15 @@ function renderEn(en){
     ? `<pre class="sent-pre">${html}</pre>`
     : `<div class="sent-en">${html}</div>`;
   if(!tokens){ return wrap(wrapWords(en)); }
+  // 把一段文本按词包 .wt（可点），再叠颜色 class
+  const colored = (text, cls) => {
+    if(!cls || cls==='k') return wrapWords(text);   // 无色段直接可点
+    return `<span class="mk-${cls}">${wrapWords(text)}</span>`;
+  };
   let html = '';
   for(const [t, cls] of tokens){
     if(t === '\n'){ html += '\n'; continue; }
-    if(cls==='y') html += `<span class="mk-y">${esc(t)}</span>`;
-    else if(cls==='t') html += `<span class="mk-t">${esc(t)}</span>`;
-    else if(cls==='r') html += `<span class="mk-r">${esc(t)}</span>`;
-    else if(cls==='b') html += `<span class="mk-b">${esc(t)}</span>`;
-    else html += esc(t);
+    html += colored(t, cls);
   }
   return wrap(html);
 }
@@ -707,7 +709,7 @@ function renderSettings(){
       <div class="hint">卡片：共 ${allCards().length} 张（内置 ${BUILTIN.length} + 自定义 ${customCards.length}，隐藏 ${hidden.length}）<br>
       万能句：${(window.SENT_DATA||[]).reduce((s,b)=>s+b.groups.reduce((x,g)=>x+g.items.length,0),0)} 句 ＋ 考前20句<br>
       语料来源：南萧大小作文一页纸（免费开源）<br>
-      <span style="color:var(--muted)">版本 0.2.6</span></div>
+      <span style="color:var(--muted)">版本 0.2.7</span></div>
     </div>`;
 }
 /* ---------- 导入导出 ---------- */
